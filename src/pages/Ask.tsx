@@ -4,7 +4,7 @@ import Icon from '../components/Icon';
 import VoicePanel from '../components/Voice';
 import ScanPanel, { SAMPLE_PHOTOS } from '../components/Scan';
 import ResourceCard from '../components/ResourceCard';
-import { CatIcon, confetti } from '../components/ui';
+import { CatIcon, confetti, TabPanel, Tabs } from '../components/ui';
 import { analyse, analyseLive, detectLanguage, liveAvailable, planFor, type Analysis, type PlanStep } from '../lib/engine';
 import { CATS, catById } from '../lib/kb';
 import { resById, type CatId } from '../lib/resources';
@@ -24,6 +24,7 @@ const URGENT_TXT: Record<string, [string, string]> = {
 export default function Ask() {
   const L = useL(); const lang = useStore((s) => s.settings.lang); const low = useStore((s) => s.settings.lowData); const nav = useNavigate(); const [params] = useSearchParams();
   const [mode, setMode] = useState<Mode>((params.get('mode') as Mode) || 'text'); const [text, setText] = useState(params.get('text') || '');
+  const [tab, setTab] = useState('steps');
   const [stage, setStage] = useState(-1); const [res, setRes] = useState<Analysis | null>(null); const [input, setInput] = useState<'text' | 'voice' | 'image'>('text');
   const [image, setImage] = useState<string | null>(null); const [visionNote, setVisionNote] = useState<string>(''); const [visionScores, setVisionScores] = useState<{ issue: string | null; score: number }[] | null>(null);
   const [primary, setPrimary] = useState<CatId | null>(null); const [title, setTitle] = useState(''); const [steps, setSteps] = useState<PlanStep[] | null>(null); const [extra, setExtra] = useState(''); const [live, setLive] = useState(false); const [dlPct, setDlPct] = useState<number | null>(null);
@@ -57,6 +58,7 @@ export default function Ask() {
     setRes(a); setPrimary(a.primary); setTitle(a.title); setSteps(a.steps); setText(t); setStage(5);
   }
   const allRes = useMemo(() => [...new Set((steps || []).flatMap((s) => s.res))].map(resById).filter(Boolean), [steps]);
+  useEffect(() => { setTab(steps ? 'steps' : 'summary'); }, [res, !!steps]); // eslint-disable-line
 
   function choosePrimary(c: CatId) {
     setPrimary(c); if (!res) return;
@@ -103,27 +105,43 @@ export default function Ask() {
       <p className="tiny muted" style={{ marginTop: 12 }}>{L('Each stage completes when its real processing finishes.', 'हर चरण असली प्रोसेसिंग पूरी होने पर पूरा होता है।')}</p>
     </div>}
 
-    {stage === 5 && res && <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
-      <div className="stack">
-        {res.note && <div className="notice">{res.note}</div>}
-        {res.urgent && !overrideUrgent ? <div className="notice urgent stack" role="alert">
+    {stage === 5 && res && <div style={{ maxWidth: 1040, margin: '0 auto' }}>
+      {res.note && <div className="notice" style={{ marginBottom: 16 }}>{res.note}</div>}
+      {res.urgent && !overrideUrgent && <div className="notice urgent stack" role="alert">
           <h2 style={{ fontSize: '1.6rem', margin: 0 }}>{L('Safety first', 'पहले सुरक्षा')}</h2>
           <p style={{ fontSize: '1.1rem', margin: 0 }}>{L(...URGENT_TXT[res.urgent])}</p>
           <div className="row"><a className="btn danger lg" href="tel:112"><Icon n="phone" />{L('Call 112', '112 पर कॉल करें')}</a>{res.urgent === 'selfharm' && <a className="btn lg" href="tel:14416"><Icon n="phone" />{L('Call Tele-MANAS 14416', 'टेली-मानस 14416')}</a>}</div>
           <button className="btn ghost sm" onClick={() => { setOverrideUrgent(true); setSteps(planFor(null, res.primary || 'safety', lang)); }}>{L('I am safe now, continue to a normal plan', 'मैं अब सुरक्षित हूँ, सामान्य योजना दिखाएँ')}</button>
-        </div> : <>
-          {primary && <div className="cat-reveal" style={{ background: `linear-gradient(120deg, ${catById(primary).color}, var(--navy))` }}><CatIcon id={primary} s={54} /><div><div className="tiny" style={{ opacity: .8, letterSpacing: '.1em', textTransform: 'uppercase' }}>{L('Detected category', 'पहचानी गई श्रेणी')}</div><div style={{ fontFamily: 'var(--f-head)', fontWeight: 800, fontSize: '1.6rem' }}>{L(catById(primary).en, catById(primary).hi)}</div></div></div>}
-          <div className="card stack">
+        </div>}
+      {!(res.urgent && !overrideUrgent) && <>
+        <div style={{ marginBottom: 18 }}>{primary && <div className="cat-reveal" style={{ background: `linear-gradient(120deg, ${catById(primary).color}, var(--navy))` }}><CatIcon id={primary} s={54} /><div><div className="tiny" style={{ opacity: .8, letterSpacing: '.1em', textTransform: 'uppercase' }}>{L('Detected category', 'पहचानी गई श्रेणी')}</div><div style={{ fontFamily: 'var(--f-head)', fontWeight: 800, fontSize: '1.6rem' }}>{L(catById(primary).en, catById(primary).hi)}</div></div></div>}</div>
+        <Tabs label={L('Your result', 'आपका परिणाम')} value={tab} onChange={setTab} tabs={[
+          ...(steps ? [{ id: 'steps', label: L('3 Steps', '3 कदम'), icon: 'list', count: 3 }] : []),
+          { id: 'summary', label: L('Summary', 'सारांश'), icon: 'sparkle' },
+          { id: 'resources', label: L('Verified help', 'सत्यापित मदद'), icon: 'shield', count: allRes.length },
+          ...(image || visionNote ? [{ id: 'photo', label: L('Photo', 'फ़ोटो'), icon: 'camera' }] : []),
+        ]} />
+        {tab === 'steps' && steps && <TabPanel id="steps"><div className="stack">
+          <div className="row between"><div><h2 style={{ margin: 0, fontSize: '1.6rem' }}>{L('Your three steps', 'आपके तीन कदम')}</h2><p className="muted small" style={{ margin: '4px 0 0' }}>{L('Do them in order. Save the plan to tick them off later.', 'क्रम से करें। बाद में टिक करने के लिए योजना सहेजें।')}</p></div><button className="btn ghost" onClick={readAloud}><Icon n="volume" s={16} />{L('Read aloud', 'सुनें')}</button></div>
+          {steps.map((s, i) => <div key={i} className="step-big" style={{ animationDelay: `${i * 0.1}s` }}><span className="num">{i + 1}</span><div>
+            <div className="row" style={{ gap: 8 }}><h3>{s.title}</h3>{s.time && <span className="badge">{s.time}</span>}</div>
+            <p className="why">{s.desc}</p><p className="how">{s.how}</p>
+            {s.res.length > 0 && <div className="row" style={{ marginTop: 10, gap: 6 }}>{s.res.map((id) => { const x = resById(id); return x && <button key={id} className="chip" onClick={() => setTab('resources')}><Icon n="shield" s={13} />{lang === 'hi' ? x.nameHi : x.name}</button>; })}</div>}
+          </div></div>)}
+          <p className="tiny muted" style={{ margin: 0 }}>{L('General guidance only. Not a medical diagnosis, legal advice or an official complaint.', 'केवल सामान्य मार्गदर्शन। यह चिकित्सीय निदान, कानूनी सलाह या आधिकारिक शिकायत नहीं है।')}</p>
+        </div></TabPanel>}
+        {tab === 'summary' && <TabPanel id="summary"><div className="stack">
+          <div className="card pad-lg stack" style={{ gap: 18 }}>
             <div className="row between"><b>{L('Structured summary', 'संरचित सारांश')}</b><span className={`badge ${res.engine === 'live' ? 'ok' : 'demo'}`}>{res.engine === 'live' ? L('Live AI', 'लाइव AI') : L('Rule-based demo output', 'नियम-आधारित डेमो परिणाम')}</span></div>
             <div className="field" style={{ margin: 0 }}><label className="lbl" htmlFor="ttl">{L('Problem title (you can edit)', 'समस्या शीर्षक (बदल सकते हैं)')}</label><input id="ttl" className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} /></div>
             <div className="field" style={{ margin: 0 }}><label className="lbl" htmlFor="d2">{L('Your description', 'आपका विवरण')}</label><textarea id="d2" className="input" style={{ minHeight: 80 }} value={text} onChange={(e) => setText(e.target.value)} /></div>
-            <div className="grid g2 small">
-              <div><span className="muted">{L('Detected language', 'पहचानी गई भाषा')}</span><div><b>{res.language}</b>{input === 'voice' && <span className="muted"> · {L('speech transcript', 'आवाज़ से')}</span>}</div></div>
-              <div><span className="muted">{L('Why this category', 'यह श्रेणी क्यों')}</span><div>{res.engine === 'rules' ? (res.context.length ? res.context.map((c) => <span key={c} className="badge" style={{ margin: 2 }}>{c}</span>) : L('No keywords matched', 'कोई शब्द नहीं मिला')) : res.summary}</div></div>
-              {res.missing.length > 0 && <div><span className="muted">{L('Missing information', 'कमी वाली जानकारी')}</span><ul style={{ margin: '4px 0', paddingLeft: 18 }}>{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div>}
-              {res.followUps.length > 0 && <div><span className="muted">{L('Suggested follow-up questions', 'सुझाए गए सवाल')}</span><ul style={{ margin: '4px 0', paddingLeft: 18 }}>{res.followUps.map((m) => <li key={m}>{m}</li>)}</ul></div>}
+            <div className="kv">
+              <div><div className="k">{L('Detected language', 'पहचानी गई भाषा')}</div><div><b>{res.language}</b>{input === 'voice' && <span className="muted"> · {L('speech transcript', 'आवाज़ से')}</span>}</div></div>
+              <div><div className="k">{L('Why this category', 'यह श्रेणी क्यों')}</div><div>{res.engine === 'rules' ? (res.context.length ? res.context.map((c) => <span key={c} className="badge" style={{ margin: 2 }}>{c}</span>) : L('No keywords matched', 'कोई शब्द नहीं मिला')) : res.summary}</div></div>
+              {res.missing.length > 0 && <div><div className="k">{L('Missing information', 'कमी वाली जानकारी')}</div><ul style={{ margin: '4px 0', paddingLeft: 18 }}>{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div>}
+              {res.followUps.length > 0 && <div><div className="k">{L('Suggested follow-up questions', 'सुझाए गए सवाल')}</div><ul style={{ margin: '4px 0', paddingLeft: 18 }}>{res.followUps.map((m) => <li key={m}>{m}</li>)}</ul></div>}
             </div>
-            {visionNote && <div className="notice info small"><b>VisionAI:</b> {visionNote}{visionScores && <div className="tiny muted" style={{ marginTop: 6 }}>{L('Model scores', 'मॉडल स्कोर')}: {visionScores.map((s) => `${s.issue || L('no civic issue', 'कोई समस्या नहीं')} ${Math.round(s.score * 100)}%`).join(' · ')}</div>}</div>}
+            
             <div><span className="small muted">{res.cats.length > 1 ? L('Several categories fit. Confirm the main one:', 'कई श्रेणियाँ मेल खाती हैं। मुख्य श्रेणी चुनें:') : L('Category correct? Change it if not:', 'श्रेणी सही है? नहीं तो बदलें:')}</span>
               <div className="row" style={{ marginTop: 8 }}>{CATS.map((c) => <button key={c.id} className={`chip ${primary === c.id ? 'on' : ''}`} onClick={() => choosePrimary(c.id)}><i className="dot" style={{ background: c.color }} />{L(c.en, c.hi)}{res.cats.some((x) => x.id === c.id) && primary !== c.id && <span className="tiny muted">· {L('suggested', 'सुझाया')}</span>}</button>)}</div></div>
           </div>
@@ -134,21 +152,20 @@ export default function Ask() {
             {!steps && primary && <button className="btn ghost sm" onClick={() => setSteps(planFor(null, primary, lang))}>{L('Show a general plan for this category anyway', 'फिर भी इस श्रेणी की सामान्य योजना दिखाएँ')}</button>}
             {!primary && <p className="small muted" style={{ margin: 0 }}>{L('Or pick a category above to get a general plan.', 'या ऊपर श्रेणी चुनकर सामान्य योजना पाएँ।')}</p>}
           </div>}
-          {steps && <div className="card stack">
-            <div className="row between"><h3 style={{ margin: 0 }}>{L('Your three steps', 'आपके तीन कदम')}</h3><button className="btn ghost sm" onClick={readAloud}><Icon n="volume" s={16} />{L('Read aloud', 'सुनें')}</button></div>
-            {steps.map((s, i) => <div key={i} className="row" style={{ alignItems: 'start', gap: 14, animation: `fadeUp .6s ${i * 0.12}s var(--ease) both` }}>
-              <span className="tick" style={{ width: 40, height: 40, fontSize: '1rem', cursor: 'default' }}>{i + 1}</span>
-              <div className="grow"><b>{s.title}</b>{s.time && <span className="badge" style={{ marginLeft: 8 }}>{s.time}</span>}<div className="small muted">{s.desc}</div><div className="small" style={{ marginTop: 4 }}>{s.how}</div></div></div>)}
-            <div className="row"><button className="btn lg teal" onClick={save}><Icon n="check" />{L('Save to my ActionMap', 'मेरे ActionMap में सहेजें')}</button><button className="btn ghost" onClick={() => { setStage(-1); setRes(null); }}>{L('Start over', 'फिर से शुरू')}</button></div>
-            <p className="tiny muted" style={{ margin: 0 }}>{L('General guidance only. Not a medical diagnosis, legal advice or an official complaint.', 'केवल सामान्य मार्गदर्शन। यह चिकित्सीय निदान, कानूनी सलाह या आधिकारिक शिकायत नहीं है।')}</p>
-          </div>}
-        </>}
-      </div>
-      <aside className="stack">
-        {image && <figure className="photo" style={{ margin: 0 }}><img src={image} alt={L('Submitted photo', 'भेजी गई फ़ोटो')} /><figcaption><span className="badge">{L('Your photo', 'आपकी फ़ोटो')}</span></figcaption></figure>}
-        <b>{L('Verified resources for this plan', 'इस योजना के सत्यापित संसाधन')}</b>
-        {allRes.length ? allRes.map((r) => <ResourceCard key={r!.id} r={r!} compact />) : <p className="small muted">{L('Resources appear once the plan is ready.', 'योजना बनने पर संसाधन दिखेंगे।')}</p>}
-      </aside>
+        </div></TabPanel>}
+        {tab === 'resources' && <TabPanel id="resources"><div className="stack">
+          <p className="muted" style={{ margin: 0 }}>{L('Official helplines and portals linked to your steps. Each one shows its source and the date we checked it.', 'आपके कदमों से जुड़ी आधिकारिक हेल्पलाइन और पोर्टल। हर एक पर स्रोत और जाँच तिथि है।')}</p>
+          {allRes.length ? <div className="grid g2">{allRes.map((r) => <ResourceCard key={r!.id} r={r!} />)}</div> : <p className="small muted">{L('Resources appear once the plan is ready.', 'योजना बनने पर संसाधन दिखेंगे।')}</p>}
+        </div></TabPanel>}
+        {tab === 'photo' && <TabPanel id="photo"><div className="grid g2" style={{ alignItems: 'start' }}>
+          {image && <figure className="photo" style={{ margin: 0 }}><img src={image} alt={L('Submitted photo', 'भेजी गई फ़ोटो')} /><figcaption><span className="badge">{L('Your photo', 'आपकी फ़ोटो')}</span></figcaption></figure>}
+          <div>{visionNote && <div className="notice info small"><b>VisionAI:</b> {visionNote}{visionScores && <div className="tiny muted" style={{ marginTop: 6 }}>{L('Model scores', 'मॉडल स्कोर')}: {visionScores.map((s) => `${s.issue || L('no civic issue', 'कोई समस्या नहीं')} ${Math.round(s.score * 100)}%`).join(' · ')}</div>}</div>}</div>
+        </div></TabPanel>}
+        <div className="actionbar">
+          <span className="small muted">{steps ? L('Happy with the plan? Save it to track your progress.', 'योजना ठीक है? प्रगति के लिए सहेजें।') : L('Add details or pick a category to get your steps.', 'कदम पाने के लिए विवरण जोड़ें या श्रेणी चुनें।')}</span>
+          <div className="row"><button className="btn ghost" onClick={() => { setStage(-1); setRes(null); }}>{L('Start over', 'फिर से शुरू')}</button>{steps && <button className="btn lg teal" onClick={save}><Icon n="check" />{L('Save to my ActionMap', 'मेरे ActionMap में सहेजें')}</button>}</div>
+        </div>
+      </>}
     </div>}
     <style>{`@media (max-width: 960px){ .page > .grid{ grid-template-columns: 1fr !important } }`}</style>
   </div>;

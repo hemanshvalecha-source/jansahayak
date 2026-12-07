@@ -95,3 +95,25 @@ export function confetti() {
 
 export function Skeleton({ h = 20, w = '100%' }: { h?: number; w?: string | number }) { return <div className="skel" style={{ height: h, width: w }} />; }
 export const fmtDate = (iso: string, lang: 'en' | 'hi') => new Date(iso).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Accessible tab bar with a sliding indicator. Panels are rendered by the caller with <TabPanel>. */
+export function Tabs({ tabs, value, onChange, label }: { tabs: { id: string; label: string; icon?: string; count?: number | string }[]; value: string; onChange: (id: string) => void; label: string }) {
+  const bar = useRef<HTMLDivElement>(null); const [ind, setInd] = useState({ left: 0, width: 0 });
+  useEffect(() => {
+    const place = () => { const b = bar.current?.querySelector<HTMLElement>(`[data-tab="${value}"]`); if (b) setInd({ left: b.offsetLeft, width: b.offsetWidth }); };
+    place(); addEventListener('resize', place); const t = setTimeout(place, 300); return () => { removeEventListener('resize', place); clearTimeout(t); };
+  }, [value, tabs.length]);
+  const key = (e: React.KeyboardEvent, i: number) => {
+    const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null; if (n === null) return;
+    const t = tabs[(n + tabs.length) % tabs.length]; onChange(t.id); bar.current?.querySelector<HTMLElement>(`[data-tab="${t.id}"]`)?.focus();
+  };
+  return <div className="tabs" role="tablist" aria-label={label} ref={bar}>
+    <span className="tabs-ind" style={{ transform: `translateX(${ind.left}px)`, width: ind.width }} />
+    {tabs.map((t, i) => <button key={t.id} data-tab={t.id} role="tab" id={`tab-${t.id}`} aria-controls={`panel-${t.id}`} aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1}
+      className={`tab ${value === t.id ? 'on' : ''}`} onClick={() => onChange(t.id)} onKeyDown={(e) => key(e, i)}>
+      {t.icon && <Icon n={t.icon} s={17} />}<span>{t.label}</span>{t.count !== undefined && <span className="tab-count">{t.count}</span>}</button>)}
+  </div>;
+}
+export function TabPanel({ id, children }: { id: string; children: ReactNode }) {
+  return <div key={id} className="tab-panel" role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`}>{children}</div>;
+}

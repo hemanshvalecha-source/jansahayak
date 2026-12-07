@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import ResourceCard from '../components/ResourceCard';
-import { CatBadge, confetti, fmtDate, Modal, Ring } from '../components/ui';
+import { CatBadge, confetti, fmtDate, Modal, Ring, TabPanel, Tabs } from '../components/ui';
 import { catById } from '../lib/kb';
 import { resById, RESOURCES } from '../lib/resources';
 import { actions, toast, useStore, type Report } from '../lib/store';
@@ -23,6 +23,7 @@ function ics(r: Report, i: number, when: string) {
 export default function Plan() {
   const { id } = useParams(); const L = useL(); const lang = useStore((s) => s.settings.lang); const user = useStore((s) => s.user)!; const r = useStore((s) => s.reports.find((x) => x.id === id)); const nav = useNavigate();
   const [edit, setEdit] = useState<number | null>(null); const [ed, setEd] = useState({ title: '', how: '', note: '' }); const [rem, setRem] = useState<number | null>(null); const [when, setWhen] = useState('');
+  const [tab, setTab] = useState(() => (location.hash === '#connect' ? 'request' : 'steps'));
   const [draft, setDraft] = useState<string>(''); const [portal, setPortal] = useState('');
   const portals = useMemo(() => r ? RESOURCES.filter((x) => x.status === 'verified' && x.url && (x.kind === 'municipal' || x.kind === 'government' || x.id === 'cyber1930' || x.id === 'nch') && (x.cats.includes(r.cat) || r.steps.some((s) => s.res.includes(x.id)))) : [], [r]);
   if (!r) return <div className="page"><h1>{L('Report not found', 'रिपोर्ट नहीं मिली')}</h1><Link to="/reports">{L('Back to reports', 'रिपोर्ट पर वापस')}</Link></div>;
@@ -39,14 +40,19 @@ export default function Plan() {
         <h1>{r.title}</h1><p className="muted" style={{ margin: 0 }}>{fmtDate(r.createdAt, lang)} · {L({ text: 'Typed', voice: 'Voice', image: 'Photo' }[r.input], { text: 'लिखित', voice: 'आवाज़', image: 'फ़ोटो' }[r.input])} · {r.language}</p></div>
       <div className="row"><button className="btn ghost" onClick={() => speak(`${r.title}. ${r.steps.map((s, i) => `${i + 1}. ${s.title}. ${s.how}`).join(' ')}`, lang)}><Icon n="volume" s={18} />{L('Read aloud', 'सुनें')}</button><Link className="btn" to={`/reports/${r.id}/pdf`}><Icon n="download" s={18} />{L('PDF report', 'PDF रिपोर्ट')}</Link></div>
     </div>
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)', alignItems: 'start' }}>
-      <div className="stack">
-        <div className="card row" style={{ gap: 20 }}>
+    <Tabs label={L('Plan sections', 'योजना के भाग')} value={tab} onChange={setTab} tabs={[
+      { id: 'steps', label: L('Action steps', 'कार्य कदम'), icon: 'list', count: `${done}/3` },
+      { id: 'request', label: L('Send request', 'अनुरोध भेजें'), icon: 'send' },
+      { id: 'resources', label: L('Verified help', 'सत्यापित मदद'), icon: 'shield', count: res.length },
+      { id: 'details', label: L('Details', 'विवरण'), icon: 'edit' },
+    ]} />
+    {tab === 'steps' && <TabPanel id="steps"><div className="stack">
+      <div className="card row" style={{ gap: 20 }}>
           <Ring pct={pct} size={86} label={L(`${done} of 3 steps done`, `3 में से ${done} कदम पूरे`)} />
           <div className="grow"><span className="eyebrow">ActionMap</span><h3 style={{ margin: '6px 0' }}>{done === 3 ? L('Plan completed', 'योजना पूरी') : L(`${done} of 3 steps completed`, `3 में से ${done} कदम पूरे`)}</h3>
             <div className="small muted">{L('Status', 'स्थिति')}: <b>{L({ open: 'Open', in_progress: 'In progress', completed: 'Completed' }[r.status], { open: 'खुला', in_progress: 'जारी', completed: 'पूरा' }[r.status])}</b> · {L('updated', 'अपडेट')} {fmtDate(r.updatedAt, lang)}</div></div>
         </div>
-        <div className="tl">
+      <div className="tl">
           {r.steps.map((s, i) => <div key={i} className={`tl-item ${s.done ? 'done' : ''}`}>
             <button className="tick" onClick={() => toggle(i)} aria-pressed={s.done} aria-label={L(`Mark step ${i + 1} ${s.done ? 'not done' : 'done'}`, `कदम ${i + 1} ${s.done ? 'अधूरा' : 'पूरा'} करें`)}>
               {s.done ? <svg className="chk" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : i + 1}</button>
@@ -61,8 +67,9 @@ export default function Plan() {
             </div>
           </div>)}
         </div>
-
-        <div className="card stack" id="connect">
+      <div className="actionbar"><span className="small muted">{L('Next: send your request to the right office.', 'आगे: सही कार्यालय को अनुरोध भेजें।')}</span><button className="btn" onClick={() => setTab('request')}><Icon n="send" s={16} />{L('Prepare request', 'अनुरोध तैयार करें')}</button></div>
+    </div></TabPanel>}
+    {tab === 'request' && <TabPanel id="request"><div><div className="card stack" id="connect">
           <div className="row between"><div><span className="eyebrow">ConnectNow</span><h3 style={{ margin: '6px 0 0' }}>{L('Ready-to-send request', 'भेजने के लिए तैयार अनुरोध')}</h3></div><span className="badge warn">{L('Not sent – you stay in control', 'भेजा नहीं गया – नियंत्रण आपका')}</span></div>
           <textarea className="input" style={{ minHeight: 260, fontFamily: 'var(--f-body)', fontSize: '.92rem' }} value={text} onChange={(e) => setDraft(e.target.value)} aria-label={L('Editable complaint draft', 'संपादन योग्य शिकायत ड्राफ़्ट')} />
           <div className="row">
@@ -72,16 +79,23 @@ export default function Plan() {
             <a className={`btn ${portal ? '' : 'soft'}`} href={portal || undefined} target="_blank" rel="noreferrer" aria-disabled={!portal} onClick={(e) => { if (!portal) e.preventDefault(); else copy(); }}><Icon n="external" s={16} />{L('Copy & open portal', 'कॉपी करें व पोर्टल खोलें')}</a>
           </div>
           <p className="tiny muted" style={{ margin: 0 }}>{L('JanSahayak never submits complaints for you and will not claim one was filed. Paste the draft on the official portal and save the acknowledgement number you receive in your notes.', 'JanSahayak आपकी ओर से शिकायत नहीं भेजता और न ही दावा करता है कि शिकायत दर्ज हुई। ड्राफ़्ट आधिकारिक पोर्टल पर चिपकाएँ और मिली पावती संख्या नोट में सहेजें।')}</p>
+        </div></div></TabPanel>}
+    {tab === 'resources' && <TabPanel id="resources"><div className="stack">
+      <p className="muted" style={{ margin: 0 }}>{L('Official helplines and portals used in this plan. Each one shows its source and check date.', 'इस योजना में प्रयुक्त आधिकारिक हेल्पलाइन और पोर्टल। हर एक पर स्रोत और जाँच तिथि।')}</p>
+      <div className="grid g2">{res.map((x) => <ResourceCard key={x!.id} r={x!} />)}</div>
+    </div></TabPanel>}
+    {tab === 'details' && <TabPanel id="details"><div className="grid g2" style={{ alignItems: 'start' }}>
+      <div className="stack"><div className="card"><b>{L('Original description', 'मूल विवरण')}</b><p className="small" style={{ marginTop: 6 }}>{r.description}</p></div>
+        <div className="card kv" style={{ padding: 16 }}>
+          <div><div className="k">{L('Category', 'श्रेणी')}</div><CatBadge id={r.cat} lang={lang} /></div>
+          <div><div className="k">{L('Language', 'भाषा')}</div><b>{r.language}</b></div>
+          <div><div className="k">{L('Created', 'बनाया')}</div><b>{fmtDate(r.createdAt, lang)}</b></div>
+          <div><div className="k">{L('Engine', 'इंजन')}</div><b>{r.engine === 'live' ? 'Live AI' : L('Rule-based', 'नियम-आधारित')}</b></div>
         </div>
+        <div className="row"><Link className="btn" to={`/reports/${r.id}/pdf`}><Icon n="download" s={18} />{L('Download PDF report', 'PDF रिपोर्ट डाउनलोड')}</Link><button className="btn ghost danger" style={{ color: '#DC2626' }} onClick={() => { if (confirm(L('Delete this report permanently?', 'यह रिपोर्ट स्थायी रूप से हटाएँ?'))) { actions.deleteReport(r.id); nav('/reports'); } }}><Icon n="trash" s={16} />{L('Delete report', 'रिपोर्ट हटाएँ')}</button></div>
       </div>
-      <aside className="stack">
-        {r.image && <figure className="photo" style={{ margin: 0 }}><img src={r.image} alt="" /><figcaption><span className="badge">{r.demo ? L('Illustrative photo', 'उदाहरण फ़ोटो') : L('Citizen evidence', 'नागरिक साक्ष्य')}</span></figcaption></figure>}
-        <div className="card"><b>{L('Original description', 'मूल विवरण')}</b><p className="small" style={{ marginTop: 6 }}>{r.description}</p></div>
-        <b>{L('Verified resources', 'सत्यापित संसाधन')}</b>
-        {res.map((x) => <ResourceCard key={x!.id} r={x!} compact />)}
-        <button className="btn ghost danger" style={{ color: '#DC2626' }} onClick={() => { if (confirm(L('Delete this report permanently?', 'यह रिपोर्ट स्थायी रूप से हटाएँ?'))) { actions.deleteReport(r.id); nav('/reports'); } }}><Icon n="trash" s={16} />{L('Delete report', 'रिपोर्ट हटाएँ')}</button>
-      </aside>
-    </div>
+      <div>{r.image && <figure className="photo" style={{ margin: 0 }}><img src={r.image} alt="" /><figcaption><span className="badge">{r.demo ? L('Illustrative photo', 'उदाहरण फ़ोटो') : L('Citizen evidence', 'नागरिक साक्ष्य')}</span></figcaption></figure>}</div>
+    </div></TabPanel>}
     {edit !== null && <Modal label="Edit step" onClose={() => setEdit(null)}>
       <h3>{L('Edit step', 'कदम संपादित करें')} {edit + 1}</h3>
       <div className="field"><label className="lbl">{L('Title', 'शीर्षक')}</label><input className="input" value={ed.title} onChange={(e) => setEd({ ...ed, title: e.target.value })} /></div>
