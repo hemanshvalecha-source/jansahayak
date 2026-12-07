@@ -36,7 +36,7 @@ export default function Plan() {
   return <div className="page route">
     <Link to="/reports" className="small row" style={{ textDecoration: 'none', marginBottom: 12, color: 'var(--muted)' }}><Icon n="back" s={16} />{L('All reports', 'सभी रिपोर्ट')}</Link>
     <div className="page-h">
-      <div><div className="row" style={{ marginBottom: 8 }}><CatBadge id={r.cat} lang={lang} />{r.demo && <span className="badge demo">{L('Fictional demo data', 'काल्पनिक डेमो डेटा')}</span>}<span className="badge">{r.id}</span><span className="badge">{r.engine === 'live' ? 'Live AI' : L('Rule-based', 'नियम-आधारित')}</span></div>
+      <div><div className="row" style={{ marginBottom: 8 }}><CatBadge id={r.cat} lang={lang} />{r.demo && <span className="badge demo">{L('Fictional demo data', 'काल्पनिक डेमो डेटा')}</span>}<span className="badge">{r.id}</span><span className="badge">{r.engine === 'live' ? 'Live AI' : r.engine === 'semantic' ? L('On-device AI', 'डिवाइस AI') : L('Rule-based', 'नियम-आधारित')}</span></div>
         <h1>{r.title}</h1><p className="muted" style={{ margin: 0 }}>{fmtDate(r.createdAt, lang)} · {L({ text: 'Typed', voice: 'Voice', image: 'Photo' }[r.input], { text: 'लिखित', voice: 'आवाज़', image: 'फ़ोटो' }[r.input])} · {r.language}</p></div>
       <div className="row"><button className="btn ghost" onClick={() => speak(`${r.title}. ${r.steps.map((s, i) => `${i + 1}. ${s.title}. ${s.how}`).join(' ')}`, lang)}><Icon n="volume" s={18} />{L('Read aloud', 'सुनें')}</button><Link className="btn" to={`/reports/${r.id}/pdf`}><Icon n="download" s={18} />{L('PDF report', 'PDF रिपोर्ट')}</Link></div>
     </div>
@@ -90,7 +90,7 @@ export default function Plan() {
           <div><div className="k">{L('Category', 'श्रेणी')}</div><CatBadge id={r.cat} lang={lang} /></div>
           <div><div className="k">{L('Language', 'भाषा')}</div><b>{r.language}</b></div>
           <div><div className="k">{L('Created', 'बनाया')}</div><b>{fmtDate(r.createdAt, lang)}</b></div>
-          <div><div className="k">{L('Engine', 'इंजन')}</div><b>{r.engine === 'live' ? 'Live AI' : L('Rule-based', 'नियम-आधारित')}</b></div>
+          <div><div className="k">{L('Engine', 'इंजन')}</div><b>{r.engine === 'live' ? 'Live AI' : r.engine === 'semantic' ? L('On-device AI', 'डिवाइस AI') : L('Rule-based', 'नियम-आधारित')}</b></div>
         </div>
         <div className="row"><Link className="btn" to={`/reports/${r.id}/pdf`}><Icon n="download" s={18} />{L('Download PDF report', 'PDF रिपोर्ट डाउनलोड')}</Link><button className="btn ghost danger" style={{ color: '#DC2626' }} onClick={() => { if (confirm(L('Delete this report permanently?', 'यह रिपोर्ट स्थायी रूप से हटाएँ?'))) { actions.deleteReport(r.id); nav('/reports'); } }}><Icon n="trash" s={16} />{L('Delete report', 'रिपोर्ट हटाएँ')}</button></div>
       </div>

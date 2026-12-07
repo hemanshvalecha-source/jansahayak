@@ -5,7 +5,7 @@ import VoicePanel from '../components/Voice';
 import ScanPanel, { SAMPLE_PHOTOS } from '../components/Scan';
 import ResourceCard from '../components/ResourceCard';
 import { CatIcon, confetti, TabPanel, Tabs } from '../components/ui';
-import { analyse, analyseLive, detectLanguage, liveAvailable, planFor, type Analysis, type PlanStep } from '../lib/engine';
+import { analyse, analyseLive, analyseRules, detectLanguage, liveAvailable, planFor, type Analysis, type PlanStep } from '../lib/engine';
 import { CATS, catById } from '../lib/kb';
 import { resById, type CatId } from '../lib/resources';
 import { actions, useStore } from '../lib/store';
@@ -27,9 +27,9 @@ export default function Ask() {
   const [tab, setTab] = useState('steps');
   const [stage, setStage] = useState(-1); const [res, setRes] = useState<Analysis | null>(null); const [input, setInput] = useState<'text' | 'voice' | 'image'>('text');
   const [image, setImage] = useState<string | null>(null); const [visionNote, setVisionNote] = useState<string>(''); const [visionScores, setVisionScores] = useState<{ issue: string | null; score: number }[] | null>(null);
-  const [primary, setPrimary] = useState<CatId | null>(null); const [title, setTitle] = useState(''); const [steps, setSteps] = useState<PlanStep[] | null>(null); const [extra, setExtra] = useState(''); const [live, setLive] = useState(false); const [dlPct, setDlPct] = useState<number | null>(null);
+  const [primary, setPrimary] = useState<CatId | null>(null); const [title, setTitle] = useState(''); const [steps, setSteps] = useState<PlanStep[] | null>(null); const [extra, setExtra] = useState(''); const [live, setLive] = useState(false); const [dlPct, setDlPct] = useState<number | null>(null); const [dlKind, setDlKind] = useState<'image' | 'text'>('image');
   const [overrideUrgent, setOverrideUrgent] = useState(false);
-  useEffect(() => { liveAvailable().then(setLive); }, []);
+  useEffect(() => { liveAvailable().then((ok) => { setLive(ok); if (!ok && !low) { const go = () => import('../lib/semantic').then((m) => m.loadSemantic()).catch(() => {}); (window as any).requestIdleCallback ? (window as any).requestIdleCallback(go) : setTimeout(go, 1500); } }); }, []); // eslint-disable-line
   useEffect(() => { const m = params.get('mode') as Mode; if (m) setMode(m); if (params.get('text')) { setText(params.get('text')!); } }, [params]);
   const tick = async (i: number) => { setStage(i); await new Promise((r) => setTimeout(r, 220)); };
 
@@ -43,7 +43,7 @@ export default function Ask() {
       else if (!low) {
         try {
           const { classifyImage } = await import('../lib/clip');
-          const r = await classifyImage(img, (p) => setDlPct(p)); setDlPct(null); setVisionScores(r.top);
+          setDlKind('image'); const r = await classifyImage(img, (p) => setDlPct(p)); setDlPct(null); setVisionScores(r.top);
           if (r.best.issue && r.best.score >= 0.35) { desc = `${r.best.issue}. ${desc}`; setVisionNote(L(`On-device AI (CLIP, runs in your browser) sees something most similar to: ${r.best.issue}. Please confirm or correct.`, `डिवाइस पर AI (CLIP) को यह सबसे ज़्यादा इससे मिलता लगता है: ${r.best.issue}। कृपया पुष्टि करें या सुधारें।`)); }
           else setVisionNote(L('On-device AI is not sure what this photo shows, so it will not guess. Please describe it in a few words.', 'डिवाइस AI को फ़ोटो साफ़ समझ नहीं आई, इसलिए अनुमान नहीं लगाएगा। कृपया कुछ शब्दों में बताएँ।'));
         } catch { setDlPct(null); setVisionNote(L('The on-device image model could not load (offline or unsupported). Please describe the photo in words.', 'डिवाइस इमेज मॉडल लोड नहीं हुआ। कृपया फ़ोटो को शब्दों में बताएँ।')); }
@@ -51,8 +51,10 @@ export default function Ask() {
     }
     await tick(1);
     let a: Analysis;
-    try { a = src === 'image' && live && img ? await analyseLive(desc || 'Photo of a problem', lang, img) : await analyse(desc || '', lang); }
-    catch { a = await analyse(desc, lang); }
+    const onModel = low ? undefined : (p: number) => { setDlKind('text'); setDlPct(p); };
+    try { a = src === 'image' && live && img ? await analyseLive(desc || 'Photo of a problem', lang, img) : low ? analyseRules(desc || '', lang) : await analyse(desc || '', lang, null, onModel); }
+    catch { a = analyseRules(desc, lang); }
+    setDlPct(null);
     if (!t.trim() && src === 'image') a.summary = L('Photo report', 'फ़ोटो रिपोर्ट');
     await tick(2); await tick(3); await tick(4);
     setRes(a); setPrimary(a.primary); setTitle(a.title); setSteps(a.steps); setText(t); setStage(5);
@@ -77,7 +79,7 @@ export default function Ask() {
 
   return <div className="page route">
     <div className="page-h"><div><span className="eyebrow">SmartSense · SolutionAI</span><h1>{L('What problem are you facing?', 'आप किस समस्या का सामना कर रहे हैं?')}</h1></div>
-      <span className={`badge ${live ? 'ok' : 'demo'}`}>{live ? L('Live AI connected', 'लाइव AI जुड़ा है') : L('Rule-based demo engine (no AI key)', 'नियम-आधारित डेमो इंजन (AI key नहीं)')}</span></div>
+      <span className={`badge ${live ? 'ok' : 'demo'}`}>{live ? L('Live AI connected', 'लाइव AI जुड़ा है') : L('On-device AI (no AI key on server)', 'डिवाइस पर AI (सर्वर पर AI key नहीं)')}</span></div>
 
     {stage === -1 && <>
       <div className="modes" role="tablist">
@@ -101,7 +103,7 @@ export default function Ask() {
     {stage >= 0 && stage < 5 && <div className="card pad-lg" style={{ maxWidth: 640, margin: '0 auto' }} aria-live="polite">
       <h3>{L('Working on it', 'काम चल रहा है')}</h3>
       {image && <div className="scan" style={{ marginBottom: 16, maxHeight: 260 }}><img src={image} alt="" /><div className="frame"><i /><i /><i /><i /></div><div className="beam" /></div>}
-      <div className="stages">{STAGES.map(([en, hi], i) => <div key={i} className={`stg ${i < stage ? 'done' : i === stage ? 'on' : ''}`}><span className="s-ic">{i < stage && <Icon n="check" s={16} w={3} />}</span><span>{L(en, hi)}</span>{i === 0 && dlPct !== null && <span className="tiny muted">{L('downloading image model', 'इमेज मॉडल डाउनलोड')} {dlPct}%</span>}</div>)}</div>
+      <div className="stages">{STAGES.map(([en, hi], i) => <div key={i} className={`stg ${i < stage ? 'done' : i === stage ? 'on' : ''}`}><span className="s-ic">{i < stage && <Icon n="check" s={16} w={3} />}</span><span>{L(en, hi)}</span>{i === (dlKind === 'text' ? 1 : 0) && dlPct !== null && <span className="tiny muted">{dlKind === 'text' ? L('downloading the language model (first time only)', 'भाषा मॉडल डाउनलोड (केवल पहली बार)') : L('downloading image model', 'इमेज मॉडल डाउनलोड')} {dlPct}%</span>}</div>)}</div>
       <p className="tiny muted" style={{ marginTop: 12 }}>{L('Each stage completes when its real processing finishes.', 'हर चरण असली प्रोसेसिंग पूरी होने पर पूरा होता है।')}</p>
     </div>}
 
@@ -132,12 +134,12 @@ export default function Ask() {
         </div></TabPanel>}
         {tab === 'summary' && <TabPanel id="summary"><div className="stack">
           <div className="card pad-lg stack" style={{ gap: 18 }}>
-            <div className="row between"><b>{L('Structured summary', 'संरचित सारांश')}</b><span className={`badge ${res.engine === 'live' ? 'ok' : 'demo'}`}>{res.engine === 'live' ? L('Live AI', 'लाइव AI') : L('Rule-based demo output', 'नियम-आधारित डेमो परिणाम')}</span></div>
+            <div className="row between"><b>{L('Structured summary', 'संरचित सारांश')}</b><span className={`badge ${res.engine === 'rules' ? 'demo' : 'ok'}`}>{res.engine === 'live' ? L('Live AI', 'लाइव AI') : res.engine === 'semantic' ? L('On-device AI · meaning match', 'डिवाइस पर AI · अर्थ मिलान') : L('Keyword rules (demo)', 'कीवर्ड नियम (डेमो)')}</span></div>
             <div className="field" style={{ margin: 0 }}><label className="lbl" htmlFor="ttl">{L('Problem title (you can edit)', 'समस्या शीर्षक (बदल सकते हैं)')}</label><input id="ttl" className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} /></div>
             <div className="field" style={{ margin: 0 }}><label className="lbl" htmlFor="d2">{L('Your description', 'आपका विवरण')}</label><textarea id="d2" className="input" style={{ minHeight: 80 }} value={text} onChange={(e) => setText(e.target.value)} /></div>
             <div className="kv">
               <div><div className="k">{L('Detected language', 'पहचानी गई भाषा')}</div><div><b>{res.language}</b>{input === 'voice' && <span className="muted"> · {L('speech transcript', 'आवाज़ से')}</span>}</div></div>
-              <div><div className="k">{L('Why this category', 'यह श्रेणी क्यों')}</div><div>{res.engine === 'rules' ? (res.context.length ? res.context.map((c) => <span key={c} className="badge" style={{ margin: 2 }}>{c}</span>) : L('No keywords matched', 'कोई शब्द नहीं मिला')) : res.summary}</div></div>
+              <div><div className="k">{L('Why this category', 'यह श्रेणी क्यों')}</div><div>{res.engine !== 'live' ? (res.context.length ? res.context.map((c) => <span key={c} className="badge" style={{ margin: 2 }}>{c}</span>) : L('No keywords matched', 'कोई शब्द नहीं मिला')) : res.summary}</div></div>
               {res.missing.length > 0 && <div><div className="k">{L('Missing information', 'कमी वाली जानकारी')}</div><ul style={{ margin: '4px 0', paddingLeft: 18 }}>{res.missing.map((m) => <li key={m}>{m}</li>)}</ul></div>}
               {res.followUps.length > 0 && <div><div className="k">{L('Suggested follow-up questions', 'सुझाए गए सवाल')}</div><ul style={{ margin: '4px 0', paddingLeft: 18 }}>{res.followUps.map((m) => <li key={m}>{m}</li>)}</ul></div>}
             </div>

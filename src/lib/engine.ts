@@ -1,6 +1,7 @@
 // SmartSense (category detection) + SolutionAI (exactly three steps).
 // Two engines behind one interface:
 //   live  – server-side LLM via /api/ai (only when an AI key is configured on the server)
+//   semantic – on-device multilingual meaning model (src/lib/semantic.ts) + keywords, no key needed
 //   rules – transparent on-device keyword engine (labelled "rule-based demo" in the UI)
 import { CATS, INTENTS, Intent, Step, URGENT } from './kb';
 import { RESOURCES, type CatId } from './resources';
@@ -9,7 +10,7 @@ export type Lang = 'en' | 'hi';
 export interface CatHit { id: CatId; terms: string[] }
 export interface PlanStep { title: string; desc: string; how: string; time?: string; res: string[]; done: boolean; note?: string; doneAt?: string }
 export interface Analysis {
-  engine: 'live' | 'rules'; title: string; language: string; summary: string; context: string[]; missing: string[]; followUps: string[];
+  engine: 'live' | 'rules' | 'semantic'; title: string; language: string; summary: string; context: string[]; missing: string[]; followUps: string[];
   cats: CatHit[]; primary: CatId | null; intentId: string | null; urgent: null | 'selfharm' | 'medical' | 'fire' | 'violence';
   steps: PlanStep[] | null; needsClarification: boolean; note?: string;
 }
@@ -98,11 +99,42 @@ export async function analyseLive(text: string, lang: Lang, image?: string | nul
 }
 
 /** Pick the best available engine. Live failures fall back to rules and say so. */
-export async function analyse(text: string, lang: Lang, image?: string | null): Promise<Analysis> {
+export async function analyse(text: string, lang: Lang, image?: string | null, onModel?: (pct: number) => void): Promise<Analysis> {
   if (await liveAvailable()) {
-    try { return await analyseLive(text, lang, image); } catch (e: any) { const a = analyseRules(text, lang); a.note = `Live AI failed (${e.message}); showing the rule-based result instead.`; return a; }
+    try { return await analyseLive(text, lang, image); } catch (e: any) { const a = await analyseOnDevice(text, lang, onModel); a.note = `Live AI failed (${e.message}); showing the on-device result instead.`; return a; }
   }
-  return analyseRules(text, lang);
+  return analyseOnDevice(text, lang, onModel);
+}
+
+/** Keywords first, then the on-device meaning model decides when keywords are weak or missing. */
+export async function analyseOnDevice(text: string, lang: Lang, onModel?: (pct: number) => void): Promise<Analysis> {
+  const a = analyseRules(text, lang);
+  if (a.urgent || !text.trim()) return a;
+  let m: import('./semantic').MeaningResult;
+  try { const sem = await import('./semantic'); await sem.loadSemantic(onModel); m = await sem.meaningMatch(text); }
+  catch { return a; } // model could not load (offline): keyword result stands
+  const hi = lang === 'hi'; const words = text.trim().split(/\s+/).length;
+  if (m.urgent) {
+    const k = m.urgent.id;
+    return { ...a, engine: 'semantic', title: hi ? 'तुरंत सुरक्षा ज़रूरी' : 'Urgent: safety first', cats: [{ id: 'health', terms: [] }], primary: 'health', intentId: null, urgent: k, steps: null, needsClarification: false };
+  }
+  const [s1, s2] = m.intents; const semOk = s1 && s1.score >= 0.5 && (s1.score >= 0.62 || s1.score - (s2?.score || 0) >= 0.04);
+  const ruleStrong = a.intentId && a.context.length >= 2 && !a.needsClarification;
+  const why = (ex: string, sc: number) => (hi ? `अर्थ में सबसे नज़दीक: "${ex}" (${Math.round(sc * 100)}% समानता)` : `Closest in meaning: "${ex}" (${Math.round(sc * 100)}% similar)`);
+  if (ruleStrong && (!semOk || s1.id === a.intentId)) return { ...a, engine: 'semantic', context: [...a.context, ...(s1.id === a.intentId ? [why(s1.example, s1.score)] : [])] };
+  if (semOk) {
+    const it = INTENTS.find((x) => x.id === s1.id)!;
+    return { ...a, engine: 'semantic', title: hi ? it.titleh : it.title, cats: [it.cat, ...(it.also || [])].map((id) => ({ id, terms: [] })), primary: it.cat, intentId: it.id,
+      context: [why(s1.example, s1.score)], followUps: hi ? it.askh : it.ask, steps: localise(it, lang), needsClarification: words < 3 };
+  }
+  if (a.intentId) return a;
+  const c = m.cats[0];
+  if (c && c.score >= 0.3) {
+    return { ...a, engine: 'semantic', cats: m.cats.slice(0, 2).map((x) => ({ id: x.id, terms: [] })), primary: c.id, intentId: null,
+      context: [hi ? `श्रेणी अर्थ के आधार पर चुनी गई (${Math.round(c.score * 100)}% समानता)` : `Category chosen by meaning (${Math.round(c.score * 100)}% similar)`],
+      steps: genericPlan(c.id, lang), needsClarification: true };
+  }
+  return a;
 }
 export function planFor(intentId: string | null, cat: CatId, lang: Lang): PlanStep[] {
   const i = INTENTS.find((x) => x.id === intentId) || INTENTS.find((x) => x.cat === cat && false);

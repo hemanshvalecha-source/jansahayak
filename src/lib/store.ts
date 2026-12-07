@@ -5,7 +5,7 @@ import type { PlanStep } from './engine';
 export interface User { id: string; name: string; email: string; city?: string; lang: 'en' | 'hi'; provider: 'guest' | 'local' | 'supabase'; token?: string }
 export interface Report {
   id: string; owner: string; title: string; description: string; cat: CatId; cats: CatId[]; createdAt: string; updatedAt: string;
-  input: 'text' | 'voice' | 'image'; language: string; engine: 'live' | 'rules'; steps: PlanStep[]; status: 'open' | 'in_progress' | 'completed';
+  input: 'text' | 'voice' | 'image'; language: string; engine: 'live' | 'rules' | 'semantic'; steps: PlanStep[]; status: 'open' | 'in_progress' | 'completed';
   demo: boolean; image?: string; imageNote?: string; draft?: string; urgent?: string | null; followUps?: string[];
 }
 export interface Note { id: string; at: string; text: string; read: boolean }
