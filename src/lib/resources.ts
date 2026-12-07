@@ -1,0 +1,112 @@
+// ResourceConnect: administrator-maintained resource records.
+// RULE: a phone number or website appears here only if it was checked on an official / institutional source page
+// (listed in `source`). The AI may only REFERENCE these ids; it can never add new contact details.
+export type CatId = 'education' | 'health' | 'safety' | 'civic' | 'environment' | 'services' | 'other';
+export type Kind = 'helpline' | 'government' | 'education' | 'digital' | 'health' | 'safety' | 'municipal' | 'community';
+export type Status = 'verified' | 'unverified' | 'unavailable';
+
+export interface Resource {
+  id: string; name: string; nameHi: string; purpose: string; purposeHi: string;
+  cats: CatId[]; kind: Kind; coverage: string; url?: string; phone?: string[];
+  availability?: string; eligibility?: string; status: Status; verifiedOn?: string;
+  source: { label: string; url: string }; note?: string;
+}
+
+const D = '2026-12-07';
+export const RESOURCES: Resource[] = [
+  { id: 'erss112', name: 'Emergency Response Support System (ERSS) – 112', nameHi: 'आपातकालीन सहायता – 112', kind: 'safety', cats: ['safety', 'health', 'other'],
+    purpose: 'Single emergency number for police, fire & rescue and health emergencies. The "112 India" app can send an alert with your location.',
+    purposeHi: 'पुलिस, अग्निशमन और स्वास्थ्य आपातकाल के लिए एक ही नंबर। "112 India" ऐप से लोकेशन के साथ अलर्ट भेजा जा सकता है।',
+    coverage: 'All India', url: 'https://112.gov.in', phone: ['112'], availability: 'Emergencies', status: 'verified', verifiedOn: D,
+    source: { label: '112.gov.in – About', url: 'https://112.gov.in/about' } },
+  { id: 'cyber1930', name: 'National Cyber Crime Reporting Portal & Helpline 1930', nameHi: 'राष्ट्रीय साइबर अपराध पोर्टल व हेल्पलाइन 1930', kind: 'safety', cats: ['safety'],
+    purpose: 'Report online fraud, UPI/bank scams and other cyber crime. Victims of financial cyber fraud can dial 1930.',
+    purposeHi: 'ऑनलाइन ठगी, UPI/बैंक धोखाधड़ी व अन्य साइबर अपराध की शिकायत। वित्तीय साइबर ठगी पर 1930 डायल करें।',
+    coverage: 'All India', url: 'https://cybercrime.gov.in', phone: ['1930'], status: 'verified', verifiedOn: D,
+    source: { label: 'cybercrime.gov.in (home page)', url: 'https://cybercrime.gov.in' } },
+  { id: 'child1098', name: 'Child Helpline 1098', nameHi: 'चाइल्ड हेल्पलाइन 1098', kind: 'helpline', cats: ['safety', 'education'],
+    purpose: '24-hour emergency outreach for children in crisis. Being integrated with ERSS-112; calls can be forwarded between 1098 and 112.',
+    purposeHi: 'संकट में बच्चों के लिए 24 घंटे आपात सहायता। 112 से जोड़ी जा रही है।',
+    coverage: 'All India', phone: ['1098'], availability: '24 x 7', status: 'verified', verifiedOn: D,
+    source: { label: 'PIB, Ministry of Women & Child Development', url: 'https://pib.gov.in/PressReleasePage.aspx?PRID=1933794' } },
+  { id: 'telemanas', name: 'Tele-MANAS (National Tele Mental Health Programme)', nameHi: 'टेली-मानस (मानसिक स्वास्थ्य हेल्पलाइन)', kind: 'health', cats: ['health', 'education'],
+    purpose: 'Free tele-counselling for stress, anxiety, exam pressure and other mental-health concerns.',
+    purposeHi: 'तनाव, चिंता, परीक्षा दबाव आदि के लिए मुफ़्त टेली-काउंसलिंग।',
+    coverage: 'All India', url: 'https://telemanas.mohfw.gov.in/home', phone: ['14416', '1800-89-14416'], availability: '24 x 7', status: 'verified', verifiedOn: D,
+    source: { label: 'DGHS, Ministry of Health – National Mental Health Programme', url: 'https://dghs.mohfw.gov.in/national-mental-health-programme.php' } },
+  { id: 'nch', name: 'National Consumer Helpline', nameHi: 'राष्ट्रीय उपभोक्ता हेल्पलाइन', kind: 'helpline', cats: ['services'],
+    purpose: 'Complaints about products, services, refunds, overcharging and unfair trade practices.',
+    purposeHi: 'सामान/सेवा, रिफंड, ज़्यादा दाम और अनुचित व्यापार की शिकायत।',
+    coverage: 'All India', url: 'https://consumerhelpline.gov.in', phone: ['1915', '1800-11-4000'], availability: '8 AM – 8 PM, except national holidays. WhatsApp +91 8800001915', status: 'verified', verifiedOn: D,
+    source: { label: 'consumerhelpline.gov.in – Contact', url: 'https://consumerhelpline.gov.in/public/contact' } },
+  { id: 'uidai', name: 'Aadhaar Helpline (UIDAI)', nameHi: 'आधार हेल्पलाइन (UIDAI)', kind: 'government', cats: ['services'],
+    purpose: 'Locate an Aadhaar centre, check enrolment status, retrieve lost Aadhaar details.',
+    purposeHi: 'आधार केंद्र खोजें, नामांकन स्थिति जानें, खोया आधार विवरण पाएँ।',
+    coverage: 'All India', url: 'https://uidai.gov.in', phone: ['1947'], availability: 'IVRS 24 x 7; agents 7 AM – 11 PM Mon–Sat, 8 AM – 5 PM Sun', status: 'verified', verifiedOn: D,
+    source: { label: 'UIDAI press release on 1947', url: 'https://uidai.gov.in/images/news/press_release_on_toll_free_changed_to_1947.pdf' } },
+  { id: 'voter1950', name: 'Voter Helpline (Election Commission of India)', nameHi: 'वोटर हेल्पलाइन (भारत निर्वाचन आयोग)', kind: 'government', cats: ['services'],
+    purpose: 'Voter ID, electoral roll and polling questions. Book-a-Call with your Booth Level Officer via ECINET.',
+    purposeHi: 'वोटर आईडी, मतदाता सूची और मतदान से जुड़े सवाल।',
+    coverage: 'All India', url: 'https://voters.eci.gov.in', phone: ['1950', '1800-11-1950'], availability: 'National Contact Centre 8 AM – 8 PM', status: 'verified', verifiedOn: D,
+    source: { label: 'PIB, Election Commission', url: 'https://pib.gov.in/PressReleasePage.aspx?PRID=2183805' } },
+  { id: 'cpgrams', name: 'CPGRAMS – Public Grievance Portal', nameHi: 'CPGRAMS – लोक शिकायत पोर्टल', kind: 'government', cats: ['services', 'civic', 'education', 'health', 'environment', 'other'],
+    purpose: 'Lodge a grievance against any central / state government department and track it online.',
+    purposeHi: 'किसी भी सरकारी विभाग के विरुद्ध शिकायत दर्ज करें और ट्रैक करें।',
+    coverage: 'All India', url: 'https://pgportal.gov.in', eligibility: 'Not for court (sub-judice) matters, personal/family disputes or RTI matters.', status: 'verified', verifiedOn: D,
+    source: { label: 'pgportal.gov.in – FAQ', url: 'https://pgportal.gov.in/Home/Faq' } },
+  { id: 'mpcm181', name: 'CM Helpline Madhya Pradesh – 181', nameHi: 'सीएम हेल्पलाइन मध्यप्रदेश – 181', kind: 'municipal', cats: ['civic', 'services', 'environment', 'education', 'health'],
+    purpose: 'Register any complaint about Madhya Pradesh state government services, including civic issues, plus demands and suggestions.',
+    purposeHi: 'मध्यप्रदेश शासन की किसी भी सेवा (नागरिक समस्याओं सहित) की शिकायत, माँग या सुझाव।',
+    coverage: 'Madhya Pradesh only', url: 'https://cmhelpline.mp.gov.in', phone: ['181'], availability: '7 AM – 11 PM (toll-free)', status: 'verified', verifiedOn: D,
+    source: { label: 'cmhelpline.mp.gov.in – FAQ', url: 'https://cmhelpline.mp.gov.in/faq.html' }, note: 'In other states, 181 may be a different service.' },
+  { id: 'swachhata', name: 'Swachhata-MoHUA app (Swachh Bharat Mission – Urban)', nameHi: 'स्वच्छता-MoHUA ऐप (स्वच्छ भारत मिशन – शहरी)', kind: 'municipal', cats: ['civic', 'environment'],
+    purpose: 'Citizen app of the Ministry of Housing & Urban Affairs for urban sanitation complaints in participating cities.',
+    purposeHi: 'शहरी स्वच्छता संबंधी शिकायतों के लिए आवास एवं शहरी कार्य मंत्रालय का ऐप।',
+    coverage: 'Participating urban local bodies', url: 'https://sbmurban.org/swachhtha-app', status: 'verified', verifiedOn: D,
+    source: { label: 'sbmurban.org', url: 'https://sbmurban.org/swachhtha-app' } },
+  { id: 'antiragging', name: 'National Anti-Ragging Helpline', nameHi: 'राष्ट्रीय एंटी-रैगिंग हेल्पलाइन', kind: 'education', cats: ['education', 'safety'],
+    purpose: 'Students facing ragging in a college or university can complain anonymously.',
+    purposeHi: 'कॉलेज/विश्वविद्यालय में रैगिंग की शिकायत।',
+    coverage: 'All India (higher education)', url: 'https://www.antiragging.in', phone: ['1800-180-5522'], availability: '24 x 7, toll-free. Email helpline@antiragging.in', status: 'verified', verifiedOn: D,
+    source: { label: 'NIT Kurukshetra anti-ragging notice (lists UGC helpline)', url: 'https://nitkkr.ac.in/?p=37252' } },
+  { id: 'nsp', name: 'National Scholarship Portal', nameHi: 'राष्ट्रीय छात्रवृत्ति पोर्टल', kind: 'education', cats: ['education'],
+    purpose: 'One place to apply for central and state government scholarships.',
+    purposeHi: 'केंद्र और राज्य सरकार की छात्रवृत्तियों के लिए एक ही पोर्टल।',
+    coverage: 'All India', url: 'https://scholarships.gov.in', eligibility: 'Depends on each scholarship scheme.', status: 'verified', verifiedOn: D,
+    source: { label: 'scholarships.gov.in – All scholarships', url: 'https://scholarships.gov.in/All-Scholarships' } },
+  { id: 'swayam', name: 'SWAYAM – free online courses', nameHi: 'स्वयं – मुफ़्त ऑनलाइन कोर्स', kind: 'digital', cats: ['education'],
+    purpose: 'Government of India platform with free online courses from school to post-graduate level.',
+    purposeHi: 'स्कूल से स्नातकोत्तर तक मुफ़्त ऑनलाइन कोर्स।',
+    coverage: 'All India, online', url: 'https://swayam.gov.in', status: 'verified', verifiedOn: D,
+    source: { label: 'swayam.gov.in – About', url: 'https://swayam.gov.in/about' } },
+  { id: 'pmevidya', name: 'PM eVidya (Ministry of Education)', nameHi: 'पीएम ई-विद्या (शिक्षा मंत्रालय)', kind: 'digital', cats: ['education'],
+    purpose: 'Links to government digital learning for school students: DIKSHA, TV channels, radio and SWAYAM.',
+    purposeHi: 'स्कूली छात्रों के लिए सरकारी डिजिटल पढ़ाई: DIKSHA, टीवी चैनल, रेडियो।',
+    coverage: 'All India, online', url: 'https://pmevidya.education.gov.in', status: 'verified', verifiedOn: D,
+    source: { label: 'pmevidya.education.gov.in', url: 'https://pmevidya.education.gov.in/' } },
+  { id: 'pmjay', name: 'Ayushman Bharat PM-JAY (National Health Authority)', nameHi: 'आयुष्मान भारत PM-JAY', kind: 'health', cats: ['health', 'services'],
+    purpose: 'Government health assurance scheme for hospital care for eligible families. Check details on the official site.',
+    purposeHi: 'पात्र परिवारों के लिए अस्पताल इलाज की सरकारी योजना। आधिकारिक साइट पर विवरण देखें।',
+    coverage: 'All India (eligible families)', url: 'https://nha.gov.in/PM-JAY', eligibility: 'Eligibility rules are on the official site.', status: 'verified', verifiedOn: D,
+    source: { label: 'nha.gov.in', url: 'https://nha.gov.in/PM-JAY' }, note: 'Phone number not shown here because we could not confirm it on the official page today.' },
+  { id: 'cpcb', name: 'Central Pollution Control Board (CPCB)', nameHi: 'केंद्रीय प्रदूषण नियंत्रण बोर्ड', kind: 'government', cats: ['environment'],
+    purpose: 'Official air quality bulletins (AQI) and pollution information.',
+    purposeHi: 'आधिकारिक वायु गुणवत्ता (AQI) बुलेटिन और प्रदूषण जानकारी।',
+    coverage: 'All India', url: 'https://cpcb.nic.in', status: 'verified', verifiedOn: D,
+    source: { label: 'cpcb.nic.in', url: 'https://www.cpcb.nic.in/index.php' } },
+  // Clearly marked non-verified / unavailable records (shown so citizens know the difference)
+  { id: 'amb108', name: 'State ambulance service (often 108)', nameHi: 'राज्य एम्बुलेंस सेवा (अक्सर 108)', kind: 'health', cats: ['health'],
+    purpose: 'Many states run a free ambulance on 108, and 112 says 108 is being merged into it. We have not checked it for every state, so dial 112 if unsure.',
+    purposeHi: 'कई राज्यों में 108 एम्बुलेंस है, पर हर राज्य के लिए जाँचा नहीं गया। संदेह हो तो 112 डायल करें।',
+    coverage: 'Varies by state', status: 'unverified', source: { label: '112.gov.in – About (mentions 108 merger)', url: 'https://112.gov.in/about' } },
+  { id: 'cityapi', name: 'Direct city-corporation complaint API', nameHi: 'नगर निगम शिकायत API (सीधा)', kind: 'municipal', cats: ['civic'],
+    purpose: 'ConnectNow can plug in an authorised government API later. Not connected in this build: complaints are NOT sent automatically.',
+    purposeHi: 'भविष्य में अधिकृत सरकारी API जोड़ी जा सकती है। अभी जुड़ी नहीं है — शिकायत अपने-आप नहीं भेजी जाती।',
+    coverage: '—', status: 'unavailable', source: { label: 'How it works – integrations', url: '/how' } },
+];
+export const resById = (id: string) => RESOURCES.find((r) => r.id === id);
+export const KIND_LABEL: Record<Kind, [string, string]> = {
+  helpline: ['Verified helplines', 'सत्यापित हेल्पलाइन'], government: ['Government services', 'सरकारी सेवाएँ'], education: ['Educational initiatives', 'शैक्षिक पहल'],
+  digital: ['Digital learning', 'डिजिटल शिक्षा'], health: ['Health awareness', 'स्वास्थ्य जागरूकता'], safety: ['Public safety', 'सार्वजनिक सुरक्षा'],
+  municipal: ['Municipal complaint portals', 'नगर शिकायत पोर्टल'], community: ['Community assistance', 'सामुदायिक सहायता'],
+};
