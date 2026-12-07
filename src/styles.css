@@ -425,3 +425,17 @@ html.rm .ar { opacity: 1 } html.rm .scrollbar-top { display: none }
 .kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px } .kv > div { padding: 16px; border-radius: 16px; background: var(--soft) } .kv .k { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin-bottom: 6px }
 @media (max-width: 700px) { .kv { grid-template-columns: 1fr } .actionbar { bottom: 80px; margin-right: 0 } }
 html.rm .tab-panel, html.rm .tabs-ind { animation: none; transition: none }
+
+/* ── DroneHero / DroneVideo (src/components/DroneHero.tsx) ── */
+.drone { position: absolute; inset: 0; overflow: hidden; background: var(--navy) }
+.drone video, .drone .drone-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.drone video { opacity: 0; transform: scale(1.08); transition: opacity 1.2s var(--ease), transform 8s ease-out; filter: saturate(1.1) contrast(1.05) }
+.drone.ready video { opacity: 1; transform: scale(1) }
+.drone .drone-poster { animation: kenburns 26s ease-in-out infinite alternate }
+.drone-credit { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-size: .7rem; color: rgb(255 255 255 / .7); background: rgb(8 20 38 / .45); padding: 3px 9px; border-radius: 99px; text-decoration: none; backdrop-filter: blur(6px) }
+.drone-credit:hover { color: #fff }
+.drone-hero { position: relative; min-height: 100svh; display: grid; align-items: center; overflow: hidden; color: #fff }
+.drone-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 20 38 / .55), rgb(8 20 38 / .45) 45%, rgb(8 20 38 / .92)), linear-gradient(90deg, rgb(8 20 38 / .78), transparent 70%) }
+.drone-content { position: relative; z-index: 2 }
+.hero .drone + .shade { z-index: 1 } .hero canvas.particles { z-index: 1 } .hero .content { z-index: 2 } .hero .scroll-cue { z-index: 2 }
+html.rm .drone .drone-poster { animation: none }

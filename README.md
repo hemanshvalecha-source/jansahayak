@@ -115,4 +115,4 @@ Not testable headless (test on a real phone/Chrome): live microphone transcripti
 
 ## Credits
 
-Design system: [shadcn/ui](https://ui.shadcn.com) (MIT), re-implemented in CSS · Icons adapted from [Lucide](https://lucide.dev) (ISC) · Photos: [Unsplash](https://unsplash.com/license) (illustrative only) · Fonts: Plus Jakarta Sans, Inter, Instrument Serif, Noto Sans Devanagari (SIL OFL) · CLIP model via transformers.js · Logo: JanSahayak AI mark by the team.
+Design system: [shadcn/ui](https://ui.shadcn.com) (MIT), re-implemented in CSS · Icons adapted from [Lucide](https://lucide.dev) (ISC) · Home drone video: [Aerial View of Urban Landscape in New Delhi](https://www.pexels.com/video/aerial-view-of-urban-landscape-in-new-delhi-31948241/) by Shantanu Kumar, [Pexels License](https://www.pexels.com/license/) (reusable `src/components/DroneHero.tsx`) · Photos: [Unsplash](https://unsplash.com/license) (illustrative only) · Fonts: Plus Jakarta Sans, Inter, Instrument Serif, Noto Sans Devanagari (SIL OFL) · CLIP model via transformers.js · Logo: JanSahayak AI mark by the team.

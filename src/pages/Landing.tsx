@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { Footer } from '../components/Shell';
 import { Counter, Magnetic, Photo, Reveal, useSpotlight } from '../components/ui';
+import { DELHI_DRONE, DroneVideo } from '../components/DroneHero';
 import { Donut } from '../components/Charts';
 import { analyseRules } from '../lib/engine';
 import { CATS, catById } from '../lib/kb';
@@ -56,7 +57,7 @@ function Hero() {
   const to = (m: string) => (user ? `/ask?mode=${m}` : `/login?guest=1&next=${encodeURIComponent('/ask?mode=' + m)}`);
   const words = L('One problem. Three actions.', 'एक समस्या। तीन कदम।').split(' ');
   return <section className="hero">
-    <div className="bg" style={{ backgroundImage: `url(${photo('aerial', low ? 900 : 2000)})` }} role="img" aria-label={L('Aerial view of a dense Indian city (illustrative photo)', 'घने भारतीय शहर का हवाई दृश्य (उदाहरण फ़ोटो)')} />
+    <DroneVideo clip={DELHI_DRONE} still={low} />
     <div className="shade" /><Particles />
     <div className="container content">
       <div>
