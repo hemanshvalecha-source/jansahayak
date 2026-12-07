@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { useAutoMotion } from './lib/motion';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell, Guide, PublicNav } from './components/Shell';
 import { Skeleton, Toasts } from './components/ui';
@@ -35,6 +36,7 @@ export default function App() {
   const s = useStore((x) => x.settings); const user = useStore((x) => x.user); const loc = useLocation();
   useEffect(() => { const h = document.documentElement; h.dataset.theme = s.theme; h.lang = s.lang; h.classList.toggle('hc', s.contrast); h.classList.toggle('rm', s.reducedMotion); h.classList.toggle('lowdata', s.lowData); h.classList.toggle('f1', s.font === 1); h.classList.toggle('f2', s.font === 2); }, [s]);
   useEffect(() => { if (!loc.hash) window.scrollTo(0, 0); }, [loc.pathname]); // eslint-disable-line
+  useAutoMotion(loc.pathname + String(s.reducedMotion));
   const inApp = !!user && (APP.some((p) => loc.pathname.startsWith(p)) || loc.pathname === '/resources');
   const routes = <Boundary key={loc.pathname}><Suspense fallback={<Loading />}><div key={loc.pathname} className={inApp ? '' : 'route'}><Routes location={loc}>
     <Route path="/" element={<Landing />} /><Route path="/how" element={<How />} /><Route path="/features" element={<Features />} /><Route path="/resources" element={<Resources />} /><Route path="/impact" element={<Impact />} /><Route path="/privacy" element={<Privacy />} />
