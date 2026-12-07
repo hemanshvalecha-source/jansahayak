@@ -302,8 +302,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem } table.tb
 .map3d { position: relative; border-radius: 24px; overflow: hidden; height: min(72vh, 680px); background: linear-gradient(#cfe7f5, #eef6fb); border: 1px solid var(--line) }
 [data-theme='dark'] .map3d { background: linear-gradient(#0b1730, #12223f) }
 .map3d canvas { display: block; width: 100%; height: 100% }
-.map3d .hud { position: absolute; left: 14px; top: 14px; right: 14px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none } .map3d .hud > * { pointer-events: auto }
-.map3d .hud .card { padding: 8px; border-radius: 14px; display: flex; gap: 6px; flex-wrap: wrap; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(10px) }
+.maptools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px }
+.maptools .card { padding: 8px; border-radius: 14px; display: flex; gap: 6px; flex-wrap: wrap; background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: blur(10px) }
 .map3d .info { position: absolute; right: 14px; bottom: 14px; width: min(330px, calc(100% - 28px)); animation: fadeUp .4s var(--ease) }
 .map3d .lbl3d { position: absolute; transform: translate(-50%, -100%); pointer-events: none; background: var(--navy); color: #fff; font-size: .72rem; padding: 3px 8px; border-radius: 99px; white-space: nowrap }
 
@@ -376,3 +376,4 @@ body:not([data-x]) { background-image:
 #authgrid > div:first-child { background: linear-gradient(160deg, #FFFFFF, #EEF0FF 60%, #E6FAFD) }
 [data-theme='dark'] #authgrid > div:first-child { background: var(--bg) }
 html.hc body { background-image: none }
+

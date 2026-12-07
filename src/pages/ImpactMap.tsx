@@ -22,7 +22,8 @@ function windowTex(base: string, lit = '#fde68a') {
 export default function ImpactMap() {
   const L = useL(); const reports = useStore((s) => s.reports); const theme = useStore((s) => s.settings.theme); const low = useStore((s) => s.settings.lowData);
   const wrap = useRef<HTMLDivElement>(null); const host = useRef<HTMLDivElement>(null); const api = useRef<any>({});
-  const [mode2d, setMode2d] = useState(() => !hasWebGL() || low); const [filter, setFilter] = useState<CatId[]>(CATS.map((c) => c.id)); const [info, setInfo] = useState<any>(null); const [view, setView] = useState('iso');
+  const [mode2d, setMode2dRaw] = useState(() => !hasWebGL() || low || localStorage.getItem('js-map3d') !== '1');
+  const setMode2d = (v: boolean) => { setMode2dRaw(v); try { localStorage.setItem('js-map3d', v ? '0' : '1'); } catch { /* private mode */ } }; const [filter, setFilter] = useState<CatId[]>(CATS.map((c) => c.id)); const [info, setInfo] = useState<any>(null); const [view, setView] = useState('iso');
   const data = useMemo(() => ZONES.map((z) => { const rs = reports.filter((r) => zoneOf(r.id).id === z.id); return { ...z, cats: CATS.map((c) => { const rr = rs.filter((r) => r.cat === c.id); return { id: c.id, n: rr.length, done: rr.filter((r) => r.status === 'completed').length, steps: rr.reduce((a, r) => a + r.steps.filter((s) => s.done).length, 0) }; }).filter((c) => c.n) }; }), [reports]);
   const isDemo = reports.length > 0 && reports.every((r) => r.demo);
 
@@ -144,21 +145,22 @@ export default function ImpactMap() {
   const toggle = (c: CatId) => setFilter((f) => (f.includes(c) ? f.filter((x) => x !== c) : [...f, c]));
 
   return <div className="page route">
-    <div className="page-h"><div><span className="eyebrow">ImpactMap</span><h1>{L('Your community in 3D', '3D में आपका समुदाय')}</h1><p className="muted" style={{ margin: 0 }}>{L('Markers show anonymised counts of reports per ward and category. Wards are assigned from report IDs; no addresses or personal details are used.', 'मार्कर हर वार्ड व श्रेणी की गुमनाम गिनती दिखाते हैं। वार्ड रिपोर्ट ID से तय होते हैं; कोई पता या निजी जानकारी नहीं।')}</p></div>
-      <div className="row">{isDemo && <span className="badge demo">{L('Built from fictional demo reports', 'काल्पनिक डेमो रिपोर्ट से बना')}</span>}<span className="badge">{L('Synthetic city model', 'काल्पनिक शहर मॉडल')}</span><button className="btn ghost sm" onClick={() => setMode2d(!mode2d)}>{mode2d ? L('Switch to 3D', '3D देखें') : L('Lightweight 2D view', 'हल्का 2D दृश्य')}</button></div></div>
-    <div className="map3d" ref={wrap}>
-      {!mode2d ? <div ref={host} style={{ position: 'absolute', inset: 0 }} aria-label={L('Interactive 3D city. Drag to rotate, scroll to zoom, right-drag to pan.', 'इंटरैक्टिव 3D शहर। घुमाने के लिए खींचें, ज़ूम के लिए स्क्रॉल।')} role="application" />
-        : <svg viewBox="-80 -80 160 160" style={{ width: '100%', height: '100%' }} role="img" aria-label={L('2D map of wards with category markers', 'वार्ड का 2D नक्शा')}>
-          <rect x="-80" y="-80" width="160" height="160" fill="var(--soft)" />{[-52, 0, 52].map((p) => <g key={p}><rect x="-70" y={p - 3.5} width="140" height="7" fill="#3b4250" /><rect x={p - 3.5} y="-70" width="7" height="140" fill="#3b4250" /></g>)}
-          {data.map((z) => <g key={z.id}><text x={z.x} y={z.z - 18} textAnchor="middle" fontSize="4.5" fill="var(--fg)" fontWeight="700">{L(z.en, z.hi)}</text>
-            {z.cats.filter((c) => filter.includes(c.id)).map((c, k) => <g key={c.id} style={{ cursor: 'pointer' }} onClick={() => setInfo({ kind: 'marker', zone: z, cat: c })}><circle cx={z.x - 12 + (k % 3) * 12} cy={z.z - 4 + Math.floor(k / 3) * 12} r={3 + c.n} fill={catById(c.id).color} stroke="#fff" strokeWidth="1" /><text x={z.x - 12 + (k % 3) * 12} y={z.z - 2.6 + Math.floor(k / 3) * 12} textAnchor="middle" fontSize="4" fill="#fff" fontWeight="700">{c.n}</text></g>)}</g>)}
-        </svg>}
-      <div className="hud">
+    <div className="page-h"><div><span className="eyebrow">ImpactMap</span><h1>{L('Where problems are being reported', 'समस्याएँ कहाँ दर्ज हो रही हैं')}</h1>
+      <p className="muted" style={{ margin: 0, maxWidth: '70ch' }}>{L('A map of a sample town split into 4 wards. Each coloured dot shows how many reports of one type came from that ward. Tap a dot to see details.', 'एक नमूना शहर, 4 वार्ड में बँटा। हर रंगीन बिंदु बताता है कि उस वार्ड से उस प्रकार की कितनी रिपोर्ट आईं। विवरण के लिए बिंदु पर टैप करें।')}</p></div>
+      <div className="row">{isDemo && <span className="badge demo">{L('Built from fictional demo reports', 'काल्पनिक डेमो रिपोर्ट से बना')}</span>}<span className="badge">{L('Synthetic city model', 'काल्पनिक शहर मॉडल')}</span><button className="btn sm" onClick={() => setMode2d(!mode2d)}><Icon n={mode2d ? 'cube' : 'map'} s={15} />{mode2d ? L('View as 3D city', '3D शहर देखें') : L('Back to simple map', 'सादा नक्शा')}</button></div></div>
+    <div className="maptools">
         <div className="card">{CATS.map((c) => <button key={c.id} className={`chip ${filter.includes(c.id) ? '' : 'off'}`} style={{ opacity: filter.includes(c.id) ? 1 : .45, padding: '6px 10px', fontSize: '.78rem' }} aria-pressed={filter.includes(c.id)} onClick={() => toggle(c.id)}><i className="dot" style={{ background: c.color }} />{L(c.en, c.hi)}</button>)}</div>
         {!mode2d && <div className="card">{([['iso', L('Isometric', 'आइसोमेट्रिक')], ['bird', L("Bird's-eye", 'ऊपर से')], ['street', L('Street level', 'सड़क स्तर')]] as const).map(([k, t]) => <button key={k} className={`chip ${view === k ? 'on' : ''}`} style={{ padding: '6px 10px', fontSize: '.78rem' }} onClick={() => { setView(k); api.current.goTo?.(k); }}>{t}</button>)}
           <button className="icon-btn" style={{ width: 34, height: 34 }} aria-label={L('Zoom in', 'ज़ूम इन')} onClick={() => api.current.zoom?.(.7)}><Icon n="plus" s={16} /></button><button className="icon-btn" style={{ width: 34, height: 34 }} aria-label={L('Zoom out', 'ज़ूम आउट')} onClick={() => api.current.zoom?.(1.4)}>–</button>
           <button className="icon-btn" style={{ width: 34, height: 34 }} aria-label={L('Fullscreen', 'फ़ुलस्क्रीन')} onClick={fs}><Icon n="expand" s={16} /></button></div>}
       </div>
+    <div className="map3d" ref={wrap}>
+      {!mode2d ? <div ref={host} style={{ position: 'absolute', inset: 0 }} aria-label={L('Interactive 3D city. Drag to rotate, scroll to zoom, right-drag to pan.', 'इंटरैक्टिव 3D शहर। घुमाने के लिए खींचें, ज़ूम के लिए स्क्रॉल।')} role="application" />
+        : <svg viewBox="-80 -80 160 160" style={{ width: '100%', height: '100%' }} role="img" aria-label={L('2D map of wards with category markers', 'वार्ड का 2D नक्शा')}>
+          <rect x="-80" y="-80" width="160" height="160" fill="#DFF3E4" />{data.map((z, i) => <rect key={z.id} x={z.x - 22} y={z.z - 22} width="44" height="44" rx="4" fill={['#EEF0FF', '#E6FAFD', '#FFF6E5', '#FCEBFA'][i]} />)}{[-52, 0, 52].map((p) => <g key={p}><rect x="-70" y={p - 3.5} width="140" height="7" fill="#3b4250" /><rect x={p - 3.5} y="-70" width="7" height="140" fill="#3b4250" /></g>)}
+          {data.map((z) => <g key={z.id}><text x={z.x} y={z.z - 18} textAnchor="middle" fontSize="4.5" fill="var(--fg)" fontWeight="700">{L(z.en, z.hi)}</text>
+            {z.cats.filter((c) => filter.includes(c.id)).map((c, k) => <g key={c.id} style={{ cursor: 'pointer' }} onClick={() => setInfo({ kind: 'marker', zone: z, cat: c })}><circle cx={z.x - 12 + (k % 3) * 12} cy={z.z - 4 + Math.floor(k / 3) * 12} r={3 + c.n} fill={catById(c.id).color} stroke="#fff" strokeWidth="1" /><text x={z.x - 12 + (k % 3) * 12} y={z.z - 2.6 + Math.floor(k / 3) * 12} textAnchor="middle" fontSize="4" fill="#fff" fontWeight="700">{c.n}</text></g>)}</g>)}
+        </svg>}
       {info && <div className="card info">
         <div className="row between"><b>{info.kind === 'marker' ? L(info.zone.en, info.zone.hi) : L(info.en, info.hi)}</b><button className="icon-btn" style={{ width: 30, height: 30 }} onClick={() => setInfo(null)} aria-label={L('Close', 'बंद')}><Icon n="x" s={14} /></button></div>
         {info.kind === 'marker' ? <div className="small stack" style={{ marginTop: 8 }}>
@@ -169,6 +171,10 @@ export default function ImpactMap() {
           : <p className="small muted" style={{ margin: '8px 0 0' }}>{L('Part of the synthetic city model. Click the floating markers to see anonymised issue statistics.', 'काल्पनिक शहर मॉडल का हिस्सा। आँकड़ों के लिए तैरते मार्कर पर क्लिक करें।')}</p>}
       </div>}
     </div>
+    <div className="grid g4" style={{ marginTop: 18 }}>{data.map((z) => { const tot = z.cats.reduce((a, c) => a + c.n, 0); const top = [...z.cats].sort((a, b) => b.n - a.n)[0]; return <div key={z.id} className="card" style={{ padding: 16 }}>
+      <b>{L(z.en, z.hi)}</b><div style={{ fontFamily: 'var(--f-head)', fontSize: '1.8rem', fontWeight: 800 }}>{tot} <span className="small muted" style={{ fontWeight: 500 }}>{L('reports', 'रिपोर्ट')}</span></div>
+      {top ? <div className="small muted">{L('Most reported', 'सबसे ज़्यादा')}: <span className="badge"><i className="dot" style={{ background: catById(top.id).color }} />{L(catById(top.id).en, catById(top.id).hi)}</span></div> : <div className="small muted">{L('No reports yet', 'अभी कोई रिपोर्ट नहीं')}</div>}
+    </div>; })}</div>
     <p className="tiny muted" style={{ marginTop: 10 }}>{L('Controls: drag to rotate · scroll or pinch to zoom · right-drag or two-finger drag to pan · click buildings and markers. Rendering pauses when the map is off-screen.', 'नियंत्रण: घुमाने के लिए खींचें · ज़ूम के लिए स्क्रॉल · पैन के लिए राइट-ड्रैग · इमारतों व मार्कर पर क्लिक। स्क्रीन से बाहर होने पर रेंडरिंग रुकती है।')}</p>
   </div>;
 }
