@@ -20,6 +20,7 @@ const retry = <T,>(f: () => Promise<T>) => () => f().then((m) => { sessionStorag
 });
 const ImpactMap = lazy(retry(() => import('./pages/ImpactMap')));
 const Analytics = lazy(retry(() => import('./pages/Analytics')));
+const QrPage = lazy(retry(() => import('./pages/QrPage')));
 const Impact = lazy(retry(() => import('./pages/Analytics').then((m) => ({ default: m.Impact }))));
 class Boundary extends Component<{ children: ReactNode }, { err: boolean }> {
   state = { err: false };
@@ -39,7 +40,7 @@ export default function App() {
   useAutoMotion(loc.pathname + String(s.reducedMotion));
   const inApp = !!user && (APP.some((p) => loc.pathname.startsWith(p)) || loc.pathname === '/resources');
   const routes = <Boundary key={loc.pathname}><Suspense fallback={<Loading />}><div key={loc.pathname} className={inApp ? '' : 'route'}><Routes location={loc}>
-    <Route path="/" element={<Landing />} /><Route path="/how" element={<How />} /><Route path="/features" element={<Features />} /><Route path="/resources" element={<Resources />} /><Route path="/impact" element={<Impact />} /><Route path="/privacy" element={<Privacy />} />
+    <Route path="/" element={<Landing />} /><Route path="/qr" element={<QrPage />} /><Route path="/how" element={<How />} /><Route path="/features" element={<Features />} /><Route path="/resources" element={<Resources />} /><Route path="/impact" element={<Impact />} /><Route path="/privacy" element={<Privacy />} />
     <Route path="/login" element={<Login />} /><Route path="/signup" element={<Signup />} /><Route path="/forgot" element={<Forgot />} />
     <Route path="/app" element={<Need><Dashboard /></Need>} /><Route path="/ask" element={<Need><Ask /></Need>} /><Route path="/plan/:id" element={<Need><Plan /></Need>} />
     <Route path="/reports" element={<Need><Reports /></Need>} /><Route path="/reports/:id/pdf" element={<Need><PdfView /></Need>} />

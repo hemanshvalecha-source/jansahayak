@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import ResourceCard from '../components/ResourceCard';
 import { CatBadge, confetti, fmtDate, Modal, Ring, TabPanel, Tabs } from '../components/ui';
+import { VoiceToggle, WhatsAppButton } from '../components/Extras';
 import { catById } from '../lib/kb';
 import { resById, RESOURCES } from '../lib/resources';
 import { actions, toast, useStore, type Report } from '../lib/store';
@@ -38,7 +39,7 @@ export default function Plan() {
     <div className="page-h">
       <div><div className="row" style={{ marginBottom: 8 }}><CatBadge id={r.cat} lang={lang} />{r.demo && <span className="badge demo">{L('Fictional demo data', 'काल्पनिक डेमो डेटा')}</span>}<span className="badge">{r.id}</span><span className="badge">{r.engine === 'live' ? 'Live AI' : r.engine === 'semantic' ? L('On-device AI', 'डिवाइस AI') : L('Rule-based', 'नियम-आधारित')}</span></div>
         <h1>{r.title}</h1><p className="muted" style={{ margin: 0 }}>{fmtDate(r.createdAt, lang)} · {L({ text: 'Typed', voice: 'Voice', image: 'Photo' }[r.input], { text: 'लिखित', voice: 'आवाज़', image: 'फ़ोटो' }[r.input])} · {r.language}</p></div>
-      <div className="row"><button className="btn ghost" onClick={() => speak(`${r.title}. ${r.steps.map((s, i) => `${i + 1}. ${s.title}. ${s.how}`).join(' ')}`, lang)}><Icon n="volume" s={18} />{L('Read aloud', 'सुनें')}</button><Link className="btn" to={`/reports/${r.id}/pdf`}><Icon n="download" s={18} />{L('PDF report', 'PDF रिपोर्ट')}</Link></div>
+      <div className="row"><VoiceToggle compact /><WhatsAppButton text={`${r.title}\n${r.steps.map((s, i) => `${s.done ? '✓' : i + 1 + '.'} ${s.title}: ${s.how}`).join('\n')}\n\n${L('Plan made with JanSahayak AI', 'JanSahayak AI से बनी योजना')}: ${location.origin}`} label={L('Share', 'भेजें')} /><button className="btn ghost" onClick={() => speak(`${r.title}. ${r.steps.map((s, i) => `${i + 1}. ${s.title}. ${s.how}`).join(' ')}`, lang)}><Icon n="volume" s={18} />{L('Read aloud', 'सुनें')}</button><Link className="btn" to={`/reports/${r.id}/pdf`}><Icon n="download" s={18} />{L('PDF report', 'PDF रिपोर्ट')}</Link></div>
     </div>
     <Tabs label={L('Plan sections', 'योजना के भाग')} value={tab} onChange={setTab} tabs={[
       { id: 'steps', label: L('Action steps', 'कार्य कदम'), icon: 'list', count: `${done}/3` },

@@ -439,3 +439,13 @@ html.rm .tab-panel, html.rm .tabs-ind { animation: none; transition: none }
 .drone-content { position: relative; z-index: 2 }
 .hero .drone + .shade { z-index: 1 } .hero canvas.particles { z-index: 1 } .hero .content { z-index: 2 } .hero .scroll-cue { z-index: 2 }
 html.rm .drone .drone-poster { animation: none }
+
+/* ── Extras: voice toggle, WhatsApp, QR ── */
+.vt { display: inline-flex; flex-direction: column; gap: 4px; max-width: 320px }
+.seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line) }
+.seg button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 7px 12px; border-radius: 9px; font-weight: 600; font-size: .85rem; color: var(--muted); cursor: pointer; transition: background .25s, color .25s }
+.seg button.on { background: var(--card); color: var(--indigo); box-shadow: var(--sh-1) }
+.btn.wa { color: #128C4B; border-color: color-mix(in srgb, #25D366 45%, var(--line)) } .btn.wa:hover { background: color-mix(in srgb, #25D366 12%, transparent) }
+.qr-card { display: grid; place-items: center; gap: 14px; padding: 34px; border-radius: 28px; background: #fff; border: 1px solid var(--line); box-shadow: var(--sh-2); text-align: center; color: #081426 }
+.btn.demo-btn { background: linear-gradient(120deg, #F59E0B, #EF4444); box-shadow: 0 10px 24px -10px rgb(239 68 68 / .6) }
+@media print { .pnav, .footer, .noprint { display: none !important } .qr-card { box-shadow: none; border: 0 } }

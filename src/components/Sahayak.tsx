@@ -8,6 +8,7 @@ import { RESOURCES } from '../lib/resources';
 import { getState, useStore } from '../lib/store';
 import { createRecognizer, speak, speechSupported, stopSpeaking } from '../lib/media';
 import { useL } from '../lib/i18n';
+import { VoiceToggle } from './Extras';
 
 interface Msg { role: 'user' | 'a'; text: string; action?: { label: string; to: string } }
 
@@ -77,6 +78,7 @@ export default function Sahayak({ full }: { full?: boolean }) {
       <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'rgb(255 255 255 / .2)' }} aria-label={L('Clear conversation', 'बातचीत साफ़ करें')} onClick={() => setMsgs([])}><Icon n="trash" s={18} /></button>
       {!full && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'rgb(255 255 255 / .2)' }} aria-label={L('Close', 'बंद')} onClick={() => setOpen(false)}><Icon n="x" s={18} /></button>}
     </div>
+    {voiceOut && <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--line)' }}><VoiceToggle compact /></div>}
     <div className="sl-body" ref={body} aria-live="polite">
       {msgs.map((m, i) => <div key={i} className={`msg ${m.role === 'user' ? 'u' : 'a'}`} style={{ whiteSpace: 'pre-line' }}>{m.text}
         {m.action && <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => { nav(m.action!.to); if (!full) setOpen(false); }}>{m.action.label}<Icon n="arrow" s={14} /></button></div>}</div>)}

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon';
 import VoicePanel from '../components/Voice';
 import ScanPanel, { SAMPLE_PHOTOS } from '../components/Scan';
 import ResourceCard from '../components/ResourceCard';
 import { CatIcon, confetti, TabPanel, Tabs } from '../components/ui';
+import { VoiceToggle, WhatsAppButton } from '../components/Extras';
 import { analyse, analyseLive, analyseRules, detectLanguage, liveAvailable, planFor, type Analysis, type PlanStep } from '../lib/engine';
 import { CATS, catById } from '../lib/kb';
 import { resById, type CatId } from '../lib/resources';
@@ -76,12 +77,23 @@ export default function Ask() {
     confetti(); nav(`/plan/${rep.id}`);
   }
   const readAloud = () => { if (!res || !steps) return; speak(`${title}. ${steps.map((s, i) => `${L('Step', 'कदम')} ${i + 1}: ${s.title}. ${s.how}`).join(' ')}`, lang); };
+  const demoRef = useRef(false);
+  const liveDemo = async () => {
+    setMode('text'); setStage(-1); demoRef.current = true;
+    const ex = L('Garbage has not been picked up from our street for 5 days and it smells. Where do I complain?', 'हमारी गली से 5 दिन से कचरा नहीं उठा, बदबू आ रही है। शिकायत कहाँ करूँ?');
+    for (let i = 2; i <= ex.length; i += 3) { setText(ex.slice(0, i)); await new Promise((r) => setTimeout(r, 16)); }
+    setText(ex); await run(ex, 'text');
+  };
+  useEffect(() => { if (stage === 5 && demoRef.current && steps) { demoRef.current = false; setTimeout(readAloud, 600); } }, [stage, steps]); // eslint-disable-line
+  useEffect(() => { if (params.get('demo')) liveDemo(); }, []); // eslint-disable-line
+  const shareText = () => `${title}\n${(steps || []).map((s, i) => `${i + 1}. ${s.title}: ${s.how}`).join('\n')}\n\n${L('Plan made with JanSahayak AI', 'JanSahayak AI से बनी योजना')}: ${location.origin}`;
 
   return <div className="page route">
     <div className="page-h"><div><span className="eyebrow">SmartSense · SolutionAI</span><h1>{L('What problem are you facing?', 'आप किस समस्या का सामना कर रहे हैं?')}</h1></div>
       <span className={`badge ${live ? 'ok' : 'demo'}`}>{live ? L('Live AI connected', 'लाइव AI जुड़ा है') : L('On-device AI (no AI key on server)', 'डिवाइस पर AI (सर्वर पर AI key नहीं)')}</span></div>
 
     {stage === -1 && <>
+      <div className="row between" style={{ marginBottom: 14 }}><span className="small muted">{L('New here? Watch it solve a real example in 10 seconds.', 'नए हैं? 10 सेकंड में एक असली उदाहरण देखें।')}</span><button className="btn demo-btn" onClick={liveDemo} disabled={stage >= 0 && stage < 5}><Icon n="play" s={16} />{L('Live demo', 'लाइव डेमो')}</button></div>
       <div className="modes" role="tablist">
         {([['voice', 'mic', L('Speak your problem', 'अपनी समस्या बोलें'), L('Hindi, English & more', 'हिन्दी, अंग्रेज़ी व अन्य')], ['scan', 'camera', L('Scan your problem', 'समस्या स्कैन करें'), L('Camera or upload', 'कैमरा या अपलोड')], ['text', 'pen', L('Describe your problem', 'समस्या लिखें'), L('In your own words', 'अपने शब्दों में')]] as const).map(([m, ic, t, s]) =>
           <button key={m} role="tab" aria-selected={mode === m} className={`mode ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)}><span className="ic"><Icon n={ic} /></span><span><b>{t}</b><div className="tiny muted">{s}</div></span></button>)}
@@ -124,7 +136,7 @@ export default function Ask() {
           ...(image || visionNote ? [{ id: 'photo', label: L('Photo', 'फ़ोटो'), icon: 'camera' }] : []),
         ]} />
         {tab === 'steps' && steps && <TabPanel id="steps"><div className="stack">
-          <div className="row between"><div><h2 style={{ margin: 0, fontSize: '1.6rem' }}>{L('Your three steps', 'आपके तीन कदम')}</h2><p className="muted small" style={{ margin: '4px 0 0' }}>{L('Do them in order. Save the plan to tick them off later.', 'क्रम से करें। बाद में टिक करने के लिए योजना सहेजें।')}</p></div><button className="btn ghost" onClick={readAloud}><Icon n="volume" s={16} />{L('Read aloud', 'सुनें')}</button></div>
+          <div className="row between"><div><h2 style={{ margin: 0, fontSize: '1.6rem' }}>{L('Your three steps', 'आपके तीन कदम')}</h2><p className="muted small" style={{ margin: '4px 0 0' }}>{L('Do them in order. Save the plan to tick them off later.', 'क्रम से करें। बाद में टिक करने के लिए योजना सहेजें।')}</p></div><div className="row"><VoiceToggle compact /><button className="btn ghost" onClick={readAloud}><Icon n="volume" s={16} />{L('Read aloud', 'सुनें')}</button></div></div>
           {steps.map((s, i) => <div key={i} className="step-big" style={{ animationDelay: `${i * 0.1}s` }}><span className="num">{i + 1}</span><div>
             <div className="row" style={{ gap: 8 }}><h3>{s.title}</h3>{s.time && <span className="badge">{s.time}</span>}</div>
             <p className="why">{s.desc}</p><p className="how">{s.how}</p>
@@ -165,7 +177,7 @@ export default function Ask() {
         </div></TabPanel>}
         <div className="actionbar">
           <span className="small muted">{steps ? L('Happy with the plan? Save it to track your progress.', 'योजना ठीक है? प्रगति के लिए सहेजें।') : L('Add details or pick a category to get your steps.', 'कदम पाने के लिए विवरण जोड़ें या श्रेणी चुनें।')}</span>
-          <div className="row"><button className="btn ghost" onClick={() => { setStage(-1); setRes(null); }}>{L('Start over', 'फिर से शुरू')}</button>{steps && <button className="btn lg teal" onClick={save}><Icon n="check" />{L('Save to my ActionMap', 'मेरे ActionMap में सहेजें')}</button>}</div>
+          <div className="row">{steps && <WhatsAppButton text={shareText()} label={L('Share', 'भेजें')} />}<button className="btn ghost" onClick={() => { setStage(-1); setRes(null); }}>{L('Start over', 'फिर से शुरू')}</button>{steps && <button className="btn lg teal" onClick={save}><Icon n="check" />{L('Save to my ActionMap', 'मेरे ActionMap में सहेजें')}</button>}</div>
         </div>
       </>}
     </div>}

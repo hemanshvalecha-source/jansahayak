@@ -7,6 +7,7 @@ import { actions, getState, toast, useStore } from '../lib/store';
 import { photo } from '../lib/photos';
 import { speak } from '../lib/media';
 import { useL } from '../lib/i18n';
+import { VoiceToggle } from '../components/Extras';
 
 function AuthLayout({ children, title, sub }: { children: React.ReactNode; title: string; sub: string }) {
   const L = useL();
@@ -110,6 +111,7 @@ export function Settings() {
         <Toggle k="contrast" label={L('High contrast', 'उच्च कंट्रास्ट')} desc={L('Stronger text and borders', 'गहरे अक्षर और किनारे')} />
         <Toggle k="reducedMotion" label={L('Reduce motion', 'कम एनिमेशन')} desc={L('Turns off cinematic and decorative animation', 'सिनेमैटिक व सजावटी एनिमेशन बंद')} />
         <Toggle k="lowData" label={L('Low-bandwidth mode', 'कम डेटा मोड')} desc={L('Smaller photos, no on-device image model download', 'छोटी फ़ोटो, इमेज मॉडल डाउनलोड नहीं')} />
+        <div className="field" style={{ marginTop: 14 }}><span className="lbl">{L('Reading voice', 'पढ़ने की आवाज़')}</span><VoiceToggle /></div>
         <button className="btn ghost" style={{ marginTop: 14 }} onClick={() => speak(L('To report a problem, press the plus button or New problem. Choose Speak, Scan or Describe. You will get three steps and verified helplines. Tick each step when done.', 'समस्या बताने के लिए प्लस बटन या नई समस्या दबाएँ। बोलें, स्कैन या लिखें चुनें। आपको तीन कदम और सत्यापित हेल्पलाइन मिलेंगी। हर कदम पूरा होने पर टिक करें।'), s.lang)}><Icon n="volume" s={16} />{L('Read instructions aloud', 'निर्देश सुनें')}</button>
         <button className="btn ghost" style={{ marginTop: 10, marginLeft: 8 }} onClick={() => { actions.setSettings({ guideDone: false }); nav('/app'); }}><Icon n="help" s={16} />{L('Replay welcome guide', 'स्वागत गाइड फिर देखें')}</button>
       </div>

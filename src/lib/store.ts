@@ -9,11 +9,11 @@ export interface Report {
   demo: boolean; image?: string; imageNote?: string; draft?: string; urgent?: string | null; followUps?: string[];
 }
 export interface Note { id: string; at: string; text: string; read: boolean }
-export interface Settings { lang: 'en' | 'hi'; theme: 'light' | 'dark'; font: 0 | 1 | 2; contrast: boolean; reducedMotion: boolean; lowData: boolean; voiceLang: string; guideDone: boolean; introSkipped: boolean }
+export interface Settings { lang: 'en' | 'hi'; theme: 'light' | 'dark'; font: 0 | 1 | 2; contrast: boolean; reducedMotion: boolean; lowData: boolean; voiceLang: string; voiceGender: 'female' | 'male'; guideDone: boolean; introSkipped: boolean }
 interface State { user: User | null; settings: Settings; reports: Report[]; saved: string[]; notes: Note[] }
 
 const prefersRM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const defaults: Settings = { lang: 'en', theme: 'light', font: 0, contrast: false, reducedMotion: prefersRM, lowData: false, voiceLang: 'hi-IN', guideDone: false, introSkipped: false };
+const defaults: Settings = { lang: 'en', theme: 'light', font: 0, contrast: false, reducedMotion: prefersRM, lowData: false, voiceLang: 'hi-IN', voiceGender: 'female', guideDone: false, introSkipped: false };
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? { ...(d as any), ...JSON.parse(v) } : d; } catch { return d; } };
 const readArr = <T,>(k: string): T[] => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } };
 

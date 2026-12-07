@@ -1,3 +1,4 @@
+import { getState } from './store';
 // Image privacy helpers + speech (Web Speech API). Nothing here records without an explicit user action.
 export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('Image could not be loaded')); i.src = src; });
@@ -32,11 +33,34 @@ export const VOICE_LANGS: { code: string; label: string; ui: 'full' | 'speech' }
 ];
 export const speechSupported = () => Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
 export const ttsSupported = () => 'speechSynthesis' in window;
-export function speak(text: string, lang: string, on?: { start?: () => void; end?: () => void }) {
+// ---- Voice gender: browsers expose voices by name only, so gender is detected from well-known voice names. ----
+export type VoiceGender = 'female' | 'male';
+const FEMALE = /female|woman|swara|kalpana|heera|neerja|aditi|raveena|lekha|veena|priya|ananya|aarohi|zira|jenny|aria|sonia|libby|natasha|susan|hazel|samantha|karen|moira|tessa|fiona|google हिन्दी|google hindi|google us english|google uk english female/i;
+const MALE = /\bmale\b|\bman\b|madhur|hemant|ravi|prabhat|kunal|rishi|arjun|david|mark|george|james|daniel|ryan|guy|thomas|alex|fred|rishi|google uk english male/i;
+export const genderOf = (v: SpeechSynthesisVoice): VoiceGender | null => (FEMALE.test(v.name) ? 'female' : MALE.test(v.name) ? 'male' : null);
+export function voicesFor(code: string) {
+  const all = ttsSupported() ? speechSynthesis.getVoices() : [];
+  const exact = all.filter((x) => x.lang.replace('_', '-').toLowerCase() === code.toLowerCase());
+  return exact.length ? exact : all.filter((x) => x.lang.toLowerCase().startsWith(code.slice(0, 2)));
+}
+/** Best voice for a language and gender. `matched` is false when that gender is not installed (we then lower/raise pitch and say so). */
+export function pickVoice(code: string, gender: VoiceGender): { voice: SpeechSynthesisVoice | null; matched: boolean } {
+  const vs = voicesFor(code); const rank = (v: SpeechSynthesisVoice) => (/natural|online|neural/i.test(v.name) ? 2 : 0) + (/google/i.test(v.name) ? 1 : 0);
+  const same = vs.filter((v) => genderOf(v) === gender).sort((a, b) => rank(b) - rank(a));
+  if (same.length) return { voice: same[0], matched: true };
+  return { voice: vs.sort((a, b) => rank(b) - rank(a))[0] || null, matched: false };
+}
+/** Chrome loads voices asynchronously; call once so the first "Read aloud" uses the right voice. */
+export const warmVoices = () => new Promise<void>((res) => { if (!ttsSupported()) return res(); if (speechSynthesis.getVoices().length) return res(); speechSynthesis.onvoiceschanged = () => res(); setTimeout(res, 1500); });
+
+export function speak(text: string, lang: string, on?: { start?: () => void; end?: () => void }, gender?: VoiceGender) {
   if (!ttsSupported()) return false;
+  const g: VoiceGender = gender || (getState().settings.voiceGender ?? 'female');
   speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const code = lang.length === 2 ? (lang === 'hi' ? 'hi-IN' : 'en-IN') : lang;
-  u.lang = code; u.rate = 0.95; const v = speechSynthesis.getVoices().find((x) => x.lang.replace('_', '-') === code) || speechSynthesis.getVoices().find((x) => x.lang.startsWith(code.slice(0, 2)));
-  if (v) u.voice = v; u.onstart = () => on?.start?.(); u.onend = () => on?.end?.(); u.onerror = () => on?.end?.(); speechSynthesis.speak(u); return true;
+  u.lang = code; u.rate = 0.95; const { voice, matched } = pickVoice(code, g);
+  if (voice) u.voice = voice;
+  u.pitch = matched ? 1 : g === 'male' ? 0.7 : 1.25; // approximate the other gender when only one voice is installed
+  u.onstart = () => on?.start?.(); u.onend = () => on?.end?.(); u.onerror = () => on?.end?.(); speechSynthesis.speak(u); return true;
 }
 export const stopSpeaking = () => { if (ttsSupported()) speechSynthesis.cancel(); };
 export function createRecognizer(lang: string, onText: (finalText: string, interim: string) => void, onEnd: () => void, onError: (e: string) => void) {
