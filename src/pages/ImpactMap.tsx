@@ -29,7 +29,10 @@ export default function ImpactMap() {
   useEffect(() => {
     if (mode2d || !host.current) return;
     const el = host.current; const W = () => el.clientWidth, H = () => el.clientHeight;
-    const renderer = new THREE.WebGLRenderer({ antialias: !low, alpha: true, powerPreference: 'high-performance' }); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(W(), H()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; el.appendChild(renderer.domElement);
+    let renderer: THREE.WebGLRenderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: !low, alpha: true, powerPreference: 'high-performance' }); } catch { setMode2d(true); return; }
+    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setMode2d(true); });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(W(), H()); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; el.appendChild(renderer.domElement);
     const scene = new THREE.Scene(); const dark = theme === 'dark'; scene.background = null; scene.fog = new THREE.Fog(dark ? 0x0b1730 : 0xdcecf6, 120, 240);
     const camera = new THREE.PerspectiveCamera(42, W() / H(), 0.5, 600); camera.position.set(90, 80, 90);
     const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.08; controls.minDistance = 12; controls.maxDistance = 220; controls.target.set(0, 0, 0);
