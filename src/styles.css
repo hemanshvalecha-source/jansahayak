@@ -323,3 +323,56 @@ html.rm *, html.rm *::before, html.rm *::after { animation-duration: .001ms !imp
 html.rm .reveal { opacity: 1; transform: none }
 html.lowdata .hero .bg { animation: none } html.lowdata canvas.particles { display: none }
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none } .hero .bg { animation: none } }
+
+/* ── Colour pass (7 Dec): light, vibrant brand tints on every page, not just the home hero ── */
+:root { --bg: #F4F6FF; --soft: #EAEFFD; --line: #DDE3F3;
+  --tint-indigo: #EEF0FF; --tint-cyan: #E6FAFD; --tint-teal: #E3F6F3; --tint-green: #E9FBEF; --tint-amber: #FFF6E5; --tint-pink: #FCEBFA; }
+body:not([data-x]) { background-image:
+  radial-gradient(900px 520px at 100% -5%, rgb(34 211 238 / .14), transparent 60%),
+  radial-gradient(800px 520px at -10% 30%, rgb(79 70 229 / .10), transparent 60%),
+  radial-gradient(900px 600px at 110% 85%, rgb(13 148 136 / .10), transparent 60%);
+  background-attachment: fixed }
+[data-theme='dark'] body { background-image: radial-gradient(900px 520px at 100% -5%, rgb(34 211 238 / .08), transparent 60%), radial-gradient(800px 520px at -10% 30%, rgb(79 70 229 / .12), transparent 60%) }
+
+/* Sub-page headers: soft gradient band with colour blobs */
+.phead { position: relative; overflow: hidden; background: linear-gradient(120deg, #EEF0FF 0%, #E6FAFD 55%, #E3F6F3 100%); border-bottom: 1px solid var(--line); margin-bottom: 36px }
+.phead::before, .phead::after { content: ''; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; animation: blobDrift 14s ease-in-out infinite alternate }
+.phead::before { width: 420px; height: 420px; left: -120px; top: -140px; background: rgb(79 70 229 / .22) }
+.phead::after { width: 380px; height: 380px; right: -100px; bottom: -160px; background: rgb(34 211 238 / .28); animation-delay: -6s }
+.phead > .container { position: relative; z-index: 1 }
+.phead .eyebrow { background: #fff; color: var(--indigo); padding: 7px 12px; border-radius: 99px; box-shadow: var(--sh-1); margin-bottom: 14px }
+.phead .serif, .page-h h1 .serif { background: linear-gradient(90deg, var(--indigo), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent }
+.phead .photo { box-shadow: 0 30px 60px -24px rgb(79 70 229 / .45); outline: 6px solid rgb(255 255 255 / .7) }
+[data-theme='dark'] .phead { background: linear-gradient(120deg, #111a3a, #0b2233 55%, #0b2a2a) }
+[data-theme='dark'] .phead .eyebrow { background: var(--card); color: var(--cyan) }
+@keyframes blobDrift { to { transform: translate(60px, 40px) scale(1.15) } }
+
+/* Cards: colour stripe + tinted hover, cycling through the brand colours */
+.grid > * { --cc: var(--indigo); --ct: var(--tint-indigo) }
+.grid > :nth-child(6n+2) { --cc: #0891B2; --ct: var(--tint-cyan) } .grid > :nth-child(6n+3) { --cc: var(--teal); --ct: var(--tint-teal) }
+.grid > :nth-child(6n+4) { --cc: #16A34A; --ct: var(--tint-green) } .grid > :nth-child(6n+5) { --cc: #D97706; --ct: var(--tint-amber) } .grid > :nth-child(6n) { --cc: #C026D3; --ct: var(--tint-pink) }
+.card { position: relative; border-color: color-mix(in srgb, var(--line) 70%, #fff); box-shadow: 0 1px 2px rgb(79 70 229 / .06), 0 8px 24px -16px rgb(79 70 229 / .25); transition: transform .35s var(--ease), box-shadow .35s var(--ease), background .35s }
+.grid .card::after { content: ''; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, var(--cc), color-mix(in srgb, var(--cc) 40%, var(--cyan))); opacity: .9 }
+.grid a.card:hover, .grid .card.hov:hover { transform: translateY(-4px); background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 9%, var(--card)), var(--card) 70%); box-shadow: 0 24px 50px -24px color-mix(in srgb, var(--cc) 55%, transparent) }
+[data-theme='dark'] .grid a.card:hover { background: var(--card) }
+.stat .v { background: linear-gradient(90deg, var(--cc, var(--indigo)), color-mix(in srgb, var(--cc, var(--indigo)) 50%, var(--cyan))); -webkit-background-clip: text; background-clip: text; color: transparent }
+
+/* App shell: tinted sidebar, coloured active item, header band on each page */
+.side { background: linear-gradient(180deg, #FFFFFF 0%, #F1F2FF 55%, #E9FAFB 100%) }
+.side a.it.active { background: linear-gradient(90deg, rgb(79 70 229 / .14), rgb(34 211 238 / .10)); color: var(--indigo) }
+.side a.it:hover { background: rgb(79 70 229 / .07) }
+[data-theme='dark'] .side { background: var(--card) } [data-theme='dark'] .side a.it.active { color: #fff }
+.top { background: color-mix(in srgb, #F4F6FF 80%, transparent) } [data-theme='dark'] .top { background: color-mix(in srgb, var(--bg) 85%, transparent) }
+.page-h { position: relative; overflow: hidden; padding: 22px 24px; border-radius: 22px; background: linear-gradient(120deg, #EEF0FF, #E6FAFD 60%, #E3F6F3); border: 1px solid var(--line) }
+.page-h::after { content: ''; position: absolute; right: -60px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgb(34 211 238 / .35), transparent 70%); pointer-events: none }
+.page-h > * { position: relative; z-index: 1 }
+.page-h .eyebrow { color: var(--indigo) }
+[data-theme='dark'] .page-h { background: linear-gradient(120deg, #111a3a, #0b2233) }
+
+/* Inputs and soft buttons pick up the tint */
+.input, .select, textarea.input { background: #fff; border-color: #D5DCF0 } .input:focus { box-shadow: 0 0 0 4px rgb(79 70 229 / .14) }
+[data-theme='dark'] .input { background: var(--card) }
+/* Auth form side gets the same wash */
+#authgrid > div:first-child { background: linear-gradient(160deg, #FFFFFF, #EEF0FF 60%, #E6FAFD) }
+[data-theme='dark'] #authgrid > div:first-child { background: var(--bg) }
+html.hc body { background-image: none }

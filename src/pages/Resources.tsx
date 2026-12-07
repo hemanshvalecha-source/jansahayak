@@ -13,7 +13,7 @@ export default function Resources() {
   const list = useMemo(() => RESOURCES.filter((r) => (cat === 'all' || r.cats.includes(cat as any)) && (kind === 'all' || r.kind === kind) && (st === 'all' || r.status === st) && (!onlySaved || saved.includes(r.id))
     && (!q || `${r.name} ${r.nameHi} ${r.purpose} ${r.phone?.join(' ')} ${r.coverage}`.toLowerCase().includes(q.toLowerCase()))), [q, cat, kind, st, onlySaved, saved]);
   return <div className={user ? 'page route' : 'route'}>
-    {!user && <section className="section" style={{ paddingBottom: 30, paddingTop: 120 }}><div className="container grid g2" style={{ alignItems: 'center' }}>
+    {!user && <section className="section phead" style={{ paddingBottom: 30, paddingTop: 120 }}><div className="container grid g2" style={{ alignItems: 'center' }}>
       <Reveal><span className="eyebrow">ResourceConnect</span><h1 style={{ fontSize: 'clamp(2rem,4.5vw,3.4rem)' }}>{L('Only official numbers. ', 'केवल आधिकारिक नंबर। ')}<span className="serif">{L('Every one checked.', 'हर एक जाँचा हुआ।')}</span></h1>
         <p className="lead">{L('Each helpline and portal below was checked on an official or institutional page. The source link and check date sit on every card. The AI can point to these records but can never invent a number.', 'नीचे हर हेल्पलाइन और पोर्टल आधिकारिक पेज पर जाँचा गया है। हर कार्ड पर स्रोत और जाँच तिथि है। AI इन्हीं रिकॉर्ड की ओर इशारा कर सकता है, नया नंबर नहीं बना सकता।')}</p></Reveal>
       <Reveal delay={.15}><Photo k="health" alt="Health worker" caption={L('Public services, one search away', 'सरकारी सेवाएँ, एक खोज दूर')} style={{ height: 320 }} /></Reveal>

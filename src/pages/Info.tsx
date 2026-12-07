@@ -7,7 +7,7 @@ import { useL } from '../lib/i18n';
 import type { PhotoKey } from '../lib/photos';
 
 function Head({ eyebrow, title, serif, lead, k }: { eyebrow: string; title: string; serif: string; lead: string; k: PhotoKey }) {
-  return <section className="section" style={{ paddingTop: 120, paddingBottom: 40 }}><div className="container grid g2" style={{ alignItems: 'center', gap: 40 }}>
+  return <section className="section phead" style={{ paddingTop: 120, paddingBottom: 40 }}><div className="container grid g2" style={{ alignItems: 'center', gap: 40 }}>
     <Reveal><span className="eyebrow">{eyebrow}</span><h1 style={{ fontSize: 'clamp(2rem,4.5vw,3.4rem)' }}>{title} <span className="serif">{serif}</span></h1><p className="lead">{lead}</p></Reveal>
     <Reveal delay={.15}><Photo k={k} alt="" style={{ height: 340 }} /></Reveal></div></section>;
 }

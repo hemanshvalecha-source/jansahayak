@@ -59,7 +59,7 @@ export default function Analytics() {
 export function Impact() {
   const L = useL(); const lang = useStore((s) => s.settings.lang); const data = useMemo(() => demoReports('public', lang), [lang]);
   return <div className="route">
-    <section className="section" style={{ paddingTop: 120, paddingBottom: 30 }}><div className="container grid g2" style={{ alignItems: 'center' }}>
+    <section className="section phead" style={{ paddingTop: 120, paddingBottom: 30 }}><div className="container grid g2" style={{ alignItems: 'center' }}>
       <Reveal><span className="eyebrow">{L('Community impact', 'सामुदायिक प्रभाव')}</span><h1 style={{ fontSize: 'clamp(2rem,4.5vw,3.4rem)' }}>{L('See problems as a ', 'समस्याओं को ')}<span className="serif">{L('community', 'समुदाय')}</span>{L(', not alone.', ' की नज़र से देखें।')}</h1>
         <p className="lead">{L('When many people report, patterns appear: which streets need repair, where students need support. This page shows how that view works using clearly labelled fictional data. We never show invented real-world numbers.', 'जब कई लोग बताते हैं, तो पैटर्न दिखते हैं। यह पेज काल्पनिक डेटा से दिखाता है कि यह कैसे काम करता है। हम कभी नकली असली आँकड़े नहीं दिखाते।')}</p>
         <div className="row"><Link className="btn" to="/login?guest=1&next=/impact-map">{L('Open the 3D ImpactMap', '3D इम्पैक्टमैप खोलें')}</Link><Link className="btn ghost" to="/login?guest=1">{L('Try the guest demo', 'अतिथि डेमो')}</Link></div></Reveal>
