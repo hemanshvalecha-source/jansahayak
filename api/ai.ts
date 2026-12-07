@@ -1,5 +1,6 @@
 // JanSahayak AI – server-side AI endpoint (Vercel Serverless Function).
-// Provider abstraction: AI_PROVIDER=anthropic (default) | openai. Keys live ONLY in server env vars.
+// Provider abstraction: gemini (free tier, picked automatically when GEMINI_API_KEY is set) | anthropic | openai.
+// AI_PROVIDER forces one. Keys live ONLY in server env vars, never in the browser bundle.
 // GET  -> { configured }   POST { task:'analyze'|'chat', ... } -> validated JSON.
 // The model may only reference resource ids from the verified list below; it can never add phone numbers or URLs.
 
@@ -11,7 +12,10 @@ function limited(ip: string) {
   const lim = Number(process.env.AI_RATE_LIMIT || 20); const now = Date.now(); const h = hits.get(ip);
   if (!h || now - h.t > 60_000) { hits.set(ip, { n: 1, t: now }); return false; } h.n++; return h.n > lim;
 }
-const key = () => (process.env.AI_PROVIDER === 'openai' ? process.env.OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY);
+const provider = () => { const e = process.env; if (e.AI_PROVIDER) return e.AI_PROVIDER; if (e.GEMINI_API_KEY) return 'gemini'; if (e.ANTHROPIC_API_KEY) return 'anthropic'; if (e.OPENAI_API_KEY) return 'openai'; return null; };
+const key = () => { const p = provider(); return p === 'gemini' ? process.env.GEMINI_API_KEY : p === 'openai' ? process.env.OPENAI_API_KEY : p === 'anthropic' ? process.env.ANTHROPIC_API_KEY : undefined; };
+// Free-tier Gemini models, tried in order (Google AI Studio pricing page lists these as free of charge on 7 Dec 2026).
+const GEMINI_MODELS = () => (process.env.AI_MODEL ? [process.env.AI_MODEL] : ['gemini-3.5-flash', 'gemini-3.1-flash-lite']);
 
 const ANALYZE = `You are SmartSense + SolutionAI inside JanSahayak AI, a citizen help platform for India.
 The citizen describes an everyday problem (English, Hindi, Hinglish or another Indian language; may be a speech transcript; may include a photo).
@@ -32,7 +36,18 @@ Never invent phone numbers/URLs. Never diagnose or prescribe. For danger say: ca
 Respond ONLY JSON: {"reply":"text","navigate":null|"/path","createReport":null|"problem text to pre-fill"}`;
 
 async function callModel(system: string, user: any[], maxTokens: number): Promise<string> {
-  if (process.env.AI_PROVIDER === 'openai') {
+  if (provider() === 'gemini') {
+    const parts = user.map((c) => (c.type === 'text' ? { text: c.text } : { inline_data: { mime_type: c.source.media_type, data: c.source.data } }));
+    let last = 0;
+    for (const model of GEMINI_MODELS()) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
+        body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: Math.max(maxTokens, 2048), temperature: 0.4, responseMimeType: 'application/json' } }) });
+      if (r.ok) { const j: any = await r.json(); return (j.candidates?.[0]?.content?.parts || []).map((p: any) => (p.thought ? '' : p.text || '')).join(''); }
+      last = r.status; if (![404, 429, 403, 503].includes(r.status)) break; // try the next free model on not-found / quota / overload
+    }
+    throw new Error(`provider ${last}`);
+  }
+  if (provider() === 'openai') {
     const content = user.map((c) => (c.type === 'text' ? { type: 'text', text: c.text } : { type: 'image_url', image_url: { url: `data:${c.source.media_type};base64,${c.source.data}` } }));
     const r = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
       body: JSON.stringify({ model: process.env.AI_MODEL || 'gpt-4o-mini', max_tokens: maxTokens, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: system }, { role: 'user', content }] }) });
@@ -47,7 +62,7 @@ const str = (v: any, n: number) => String(v ?? '').slice(0, n);
 
 export default async function handler(req: any, res: any) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method === 'GET') return res.status(200).json({ configured: Boolean(key()), provider: key() ? process.env.AI_PROVIDER || 'anthropic' : null });
+  if (req.method === 'GET') return res.status(200).json({ configured: Boolean(key()), provider: key() ? provider() : null });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!key()) return res.status(503).json({ error: 'AI not configured' });
   const ip = String(req.headers['x-forwarded-for'] || 'local').split(',')[0];

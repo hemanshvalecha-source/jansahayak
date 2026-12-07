@@ -95,7 +95,7 @@ Import the GitHub repo → framework **Vite** → Deploy (the included `.npmrc` 
 
 | Variable | Effect |
 |---|---|
-| `ANTHROPIC_API_KEY` (or `AI_PROVIDER=openai` + `OPENAI_API_KEY`) | Turns on live AI for text, photos and Sahayak Live |
+| `GEMINI_API_KEY` (free, from Google AI Studio), or `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | Turns on live AI for text, photos and Sahayak Live. Gemini tries `gemini-3.5-flash`, then `gemini-3.1-flash-lite`, and falls back to the rule-based engine on quota or errors |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Real accounts and password-reset emails via Supabase Auth |
 
 ## Testing results (7 Dec 2026, headless Chrome against the production build)
