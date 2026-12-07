@@ -41,7 +41,7 @@ async function callModel(system: string, user: any[], maxTokens: number): Promis
     let last = 0;
     for (const model of GEMINI_MODELS()) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY! },
-        body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: Math.max(maxTokens, 2048), temperature: 0.4, responseMimeType: 'application/json' } }) });
+        body: JSON.stringify({ system_instruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: Math.max(maxTokens * 4, 8192), temperature: 0.4, responseMimeType: 'application/json' } }) });
       if (r.ok) { const j: any = await r.json(); return (j.candidates?.[0]?.content?.parts || []).map((p: any) => (p.thought ? '' : p.text || '')).join(''); }
       last = r.status; if (![404, 429, 403, 503].includes(r.status)) break; // try the next free model on not-found / quota / overload
     }
