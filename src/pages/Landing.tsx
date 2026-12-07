@@ -87,12 +87,12 @@ function ZoomStory() {
     { k: 'phone' as const, e: L('Scene 4 · You', 'दृश्य 4 · आप'), h: L('…to you, and one clear path.', '…आप तक, और एक साफ़ रास्ता।'), p: L('Speak, scan or type. Get three steps and the right official contact.', 'बोलिए, स्कैन या लिखिए। तीन कदम और सही आधिकारिक संपर्क पाइए।') },
   ];
   useLayoutEffect(() => {
-    if (lite || !root.current) return; let ctx: any; let alive = true;
+    if (lite || !root.current) return; let ctx: any; let alive = true; let raf = 0; let stop = () => {};
     (async () => {
-      const { gsap } = await import('gsap'); const { ScrollTrigger } = await import('gsap/ScrollTrigger'); if (!alive) return; gsap.registerPlugin(ScrollTrigger);
+      const { gsap } = await import('gsap'); if (!alive) return;
       ctx = gsap.context(() => {
         const q = gsap.utils.selector(root.current);
-        const tl = gsap.timeline({ scrollTrigger: { trigger: q('.pin')[0], start: 'top top', end: '+=3200', scrub: 0.8, pin: true, anticipatePin: 1, onUpdate: (st) => gsap.set(q('.progress'), { width: `${st.progress * 100}%` }) } });
+        const tl = gsap.timeline({ paused: true });
         gsap.set(q('.s1'), { scale: 1 }); gsap.set([q('.s2'), q('.s3'), q('.s4')], { opacity: 0 }); gsap.set(q('.cap'), { opacity: 0, y: 40 }); gsap.set(q('.cap')[0], { opacity: 1, y: 0 });
         gsap.set(q('.panel'), { opacity: 0, y: 80, rotate: (i: number) => (i - 1) * 4 }); gsap.set(q('.phone'), { opacity: 0, y: 120, scale: .85 });
         tl.to(q('.s1'), { scale: 2.4, transformOrigin: '50% 60%', ease: 'none', duration: 2 }, 0)
@@ -105,9 +105,16 @@ function ZoomStory() {
           .to(q('.s4'), { opacity: 1, duration: .6 }, 4.8).fromTo(q('.s4 img'), { scale: 1.3 }, { scale: 1, duration: 1.6, ease: 'none' }, 4.8)
           .to(q('.phone'), { opacity: 1, y: 0, scale: 1, duration: .8 }, 5.3).to(q('.cap')[3], { opacity: 1, y: 0, duration: .5 }, 5.4)
           .to({}, { duration: .6 });
+        // Progress comes straight from the section's live position (CSS sticky does the pinning),
+        // so late-loading images, fonts or page transitions can never desync the story.
+        const bar = q('.progress')[0] as HTMLElement; let cur = 0, target = 0;
+        const measure = () => { const r = root.current!.getBoundingClientRect(); const span = r.height - innerHeight; target = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0; };
+        const loop = () => { cur += (target - cur) * 0.18; if (Math.abs(target - cur) < 0.0005) cur = target; tl.progress(cur); bar.style.width = `${cur * 100}%`; raf = requestAnimationFrame(loop); };
+        measure(); cur = target; addEventListener('scroll', measure, { passive: true }); addEventListener('resize', measure); raf = requestAnimationFrame(loop);
+        stop = () => { cancelAnimationFrame(raf); removeEventListener('scroll', measure); removeEventListener('resize', measure); };
       }, root);
     })();
-    return () => { alive = false; ctx?.revert(); };
+    return () => { alive = false; stop(); ctx?.revert(); };
   }, [lite]);
   const skip = () => document.getElementById('mission')?.scrollIntoView({ behavior: rm ? 'auto' : 'smooth' });
 
@@ -115,7 +122,7 @@ function ZoomStory() {
     <span className="eyebrow" style={{ color: 'var(--cyan)' }}>From World to You</span>
     {scenes.map((s, i) => <Reveal key={i} className="scn"><img src={photo(s.k, 900)} alt="" loading="lazy" /><div><span className="eyebrow" style={{ color: 'var(--cyan)' }}>{s.e}</span><h2 style={{ color: '#fff' }}>{s.h}</h2><p style={{ color: 'rgb(255 255 255 / .8)' }}>{s.p}</p></div></Reveal>)}
   </div></section>;
-  return <section className="story" ref={root} aria-label="From World to You – scroll story">
+  return <section className="story pinned" ref={root} aria-label="From World to You – scroll story">
     <div className="pin">
       <div className="scene s1"><img src={photo('aerial2', 2000)} srcSet={srcSet('aerial2')} sizes="100vw" alt={L('Aerial view of an Indian city roundabout', 'भारतीय शहर का हवाई दृश्य')} /><div className="tint" /></div>
       <div className="scene s2"><img src={photo('community', 2000)} alt={L('People in a busy neighbourhood', 'व्यस्त मोहल्ले में लोग')} /><div className="tint" /></div>
@@ -128,7 +135,7 @@ function ZoomStory() {
           {[['mic', L('Speak', 'बोलें')], ['camera', L('Scan', 'स्कैन')], ['pen', L('Describe', 'लिखें')]].map(([i, t]) => <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', background: i === 'mic' ? '#4F46E5' : '#EEF2F7', color: i === 'mic' ? '#fff' : '#081426', borderRadius: 12, padding: '10px 12px', fontWeight: 600 }}><Icon n={i} s={16} />{t}</div>)}
           <div style={{ background: '#DC2626', color: '#fff', borderRadius: 12, padding: 10, fontWeight: 700 }}>{L('Civic Issues', 'नागरिक समस्याएँ')} ✓</div>
         </div></div></div>
-      {scenes.map((s, i) => <div key={i} className="cap"><span className="eyebrow">{s.e}</span><h2>{s.h}</h2><p>{s.p}</p></div>)}
+      {scenes.map((s, i) => <div key={i} className={`cap${i ? ' later' : ''}`}><span className="eyebrow">{s.e}</span><h2>{s.h}</h2><p>{s.p}</p></div>)}
       <button className="btn glass sm skip" onClick={skip}>{L('Skip intro', 'इंट्रो छोड़ें')}<Icon n="arrow" s={14} /></button>
       <div className="progress" />
     </div>

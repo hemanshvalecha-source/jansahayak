@@ -130,19 +130,21 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 22px 0 }
 
 /* Zoom story */
 .story { position: relative; background: var(--navy); color: #fff }
-.story .pin { position: relative; height: 100vh; overflow: hidden }
+.story.pinned { height: calc(100vh + 3200px) }
+.story.pinned .s2, .story.pinned .s3, .story.pinned .s4, .story.pinned .cap.later { opacity: 0 }
+.story .pin { position: sticky; top: 0; height: 100vh; overflow: hidden }
 .story .scene { position: absolute; inset: 0; will-change: transform, opacity }
 .story .scene img { width: 100%; height: 100%; object-fit: cover }
 .story .scene .tint { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 20 38 / .2), rgb(8 20 38 / .65)) }
 .story .cap { position: absolute; left: max(20px, calc(50% - 600px)); bottom: 12vh; max-width: 560px; z-index: 5 }
 .story .cap h2 { color: #fff; font-size: clamp(2rem, 4.4vw, 3.6rem) } .story .cap p { color: rgb(255 255 255 / .82); font-size: 1.1rem }
 .story .cap .eyebrow { color: var(--cyan) }
-.story .panels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 14vh max(20px, calc(50% - 600px)) 30vh; align-content: center }
+.story .panels { position: absolute; top: 13vh; left: 50%; translate: -50% 0; width: min(1200px, calc(100% - 40px), 100vh); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
 .story .panel { border-radius: 18px; overflow: hidden; position: relative; aspect-ratio: 4/3; box-shadow: var(--sh-3) } .story .panel img { width: 100%; height: 100%; object-fit: cover }
 .story .panel span { position: absolute; left: 10px; bottom: 10px; background: rgb(8 20 38 / .75); padding: 4px 10px; border-radius: 99px; font-size: .78rem; font-weight: 600 }
 .story .phone { position: absolute; right: max(20px, calc(50% - 560px)); top: 50%; translate: 0 -50%; width: min(330px, 80vw); aspect-ratio: 9/18.5; border-radius: 42px; background: #0B1220; border: 10px solid #1d2840; box-shadow: var(--sh-3), 0 0 0 1px rgb(255 255 255 / .08); overflow: hidden; z-index: 6 }
 .story .phone .scr { position: absolute; inset: 0; background: var(--cloud); color: var(--navy); padding: 26px 16px; display: grid; align-content: start; gap: 10px; font-size: .85rem }
-.story .skip { position: absolute; right: 20px; top: 90px; z-index: 10; position: absolute; left: auto }
+.story .skip { position: absolute; right: 20px; top: 90px; z-index: 10; left: auto }
 .story .progress { position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--cyan), var(--indigo)); z-index: 10; width: 0 }
 .story-lite { display: grid; gap: 18px; padding: 70px 0 }
 .story-lite .scn { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center } .story-lite img { border-radius: 18px; aspect-ratio: 16/10; object-fit: cover }
@@ -194,7 +196,7 @@ footer.foot h4 { color: #fff; font-size: .95rem }
   .bnav a { display: grid; justify-items: center; gap: 2px; font-size: .68rem; color: var(--muted); text-decoration: none; padding: 6px 0; font-weight: 600 } .bnav a.active { color: var(--accent) }
   .bnav .fab { width: 58px; height: 58px; margin: -26px auto 0; border-radius: 50%; background: linear-gradient(135deg, var(--indigo), var(--teal)); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 24px -6px rgb(79 70 229 / .6) }
 }
-.route { animation: routeIn .55s var(--ease) both } @keyframes routeIn { from { opacity: 0; transform: translateY(12px); filter: blur(4px) } }
+.route { animation: routeIn .55s var(--ease) backwards } @keyframes routeIn { from { opacity: 0; transform: translateY(12px); filter: blur(4px) } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px) } }
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: var(--d, 0s) } .reveal.in { opacity: 1; transform: none }
 
